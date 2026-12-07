@@ -17,8 +17,6 @@ Across 91 past earnings reports on Phoenix stock perps, 35% of earnings nights m
 margin at the stock's top Phoenix leverage, against 3% of other nights (`scripts/earnings.py`; a night is
 3 PM to 10 AM New York, so it includes the last trading hour and the next open).
 
-![Intel fell 14.3% in one minute after its report; the stop-loss had no price to fill at](docs/screenshots/stop-loss.jpg)
-
 ## What it does
 
 The trader schedules their stock perp to close at 3 PM New York time, one hour before the bell. A small
@@ -42,10 +40,6 @@ the app's Replay tab shows them on past prices.
   open AVGO, authorize the close, an early close is refused, a bot closes the position to 0. Without the
   local bridge the tab replays a recorded run (`web/public/fork-run.json`) and says so.
 - **Replay:** the rules on past prices for 52 stocks and SOL.
-
-| Protect | Mainnet Proof |
-|---|---|
-| ![Protect: earnings dates, past nights and the standing order](docs/screenshots/protect.jpg) | ![Mainnet Proof: early close refused, waiting for the close time](docs/screenshots/mainnet-proof.jpg) |
 
 ## What is real and what is not
 
