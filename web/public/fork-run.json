@@ -1,0 +1,113 @@
+{
+ "recorded_at": 1796627800,
+ "steps": [
+  {
+   "id": "wallet",
+   "t": 0.1,
+   "result": {
+    "ok": true,
+    "lines": [
+     "play-money wallet 12a5giWuLw18QzxfaYe52mNLaVv4XhiegChBFHYDntX9",
+     "funded with 5 SOL and 2,000 USDC that exist only on this copy"
+    ],
+    "run": {
+     "close_at": null
+    }
+   }
+  },
+  {
+   "id": "register",
+   "t": 1.6,
+   "result": {
+    "ok": true,
+    "lines": [
+     "authority 12a5giWuLw18QzxfaYe52mNLaVv4XhiegChBFHYDntX9 trader account FGMHZLHVfpbhCPVwNYZQFWMp2cA5W32Z8aXssdLJrYGG",
+     "register: ok 48pdHR2QXnv2JCqZfZjFEXG5cj6GfZMFJXT7KPEfQZT9PvAEoxfiRMJL2cRJnBtETdvG4EuxHRFSc2WMzVN3Taoi",
+     "fork only: Phoenix trading permission switched on by hand (Phoenix approves real traders itself)"
+    ],
+    "run": {
+     "close_at": null
+    }
+   }
+  },
+  {
+   "id": "deposit",
+   "t": 3.1,
+   "result": {
+    "ok": true,
+    "lines": [
+     "authority 12a5giWuLw18QzxfaYe52mNLaVv4XhiegChBFHYDntX9 trader account FGMHZLHVfpbhCPVwNYZQFWMp2cA5W32Z8aXssdLJrYGG",
+     "deposit: ok 3SAHfciU6fitPv5tJfHWFMJFC7VaYhCW6W6idCaocxYmp5Ld46BmCefpGM9h5ssm4KUQGeKgh9Xhcza5imQTaXU3"
+    ],
+    "run": {
+     "close_at": null
+    }
+   }
+  },
+  {
+   "id": "open",
+   "t": 4.5,
+   "result": {
+    "ok": true,
+    "lines": [
+     "authority 12a5giWuLw18QzxfaYe52mNLaVv4XhiegChBFHYDntX9 trader account FGMHZLHVfpbhCPVwNYZQFWMp2cA5W32Z8aXssdLJrYGG",
+     "open: ok 2Dy5eUdUvgdp8KiqAGNFwNWSbMJvEWFJfUVAHmR6McA5mHZAHMe3PRRaC31mqWfUzq71fzA6GD4axMb7NNwHEbMo"
+    ],
+    "run": {
+     "close_at": null
+    }
+   }
+  },
+  {
+   "id": "plan",
+   "t": 6.0,
+   "result": {
+    "ok": true,
+    "lines": [
+     "authority 12a5giWuLw18QzxfaYe52mNLaVv4XhiegChBFHYDntX9 trader account FGMHZLHVfpbhCPVwNYZQFWMp2cA5W32Z8aXssdLJrYGG",
+     "open plan: ok hRuLS21y1EwexfvMJstP8sz9Ex8pSVA7RBTqFWXYz6kLWmZVz1DhpVZNWCjs9gakxj8i4awb9X1orgi48mMGsRq",
+     "plan AWHEP62WK3msj5EJmqPCfsQKQfb1meyqswHVNG8rhyKf: entry=31484 level=0 start=1796508103 period_secs=60 buckets=[0, 0, 0] reading_period=0 status=1 reason=0 close_at=1796508140",
+     "scheduled close 45 seconds from now on the fork's clock"
+    ],
+    "run": {
+     "close_at": 1796627850
+    }
+   }
+  },
+  {
+   "id": "act",
+   "t": 7.0,
+   "result": {
+    "ok": false,
+    "lines": [
+     "authority 8dDvDXvGXU6KvRZ4iqNQ9Mti9JBZPf5haWSrZ71e4P3h trader account FGMHZLHVfpbhCPVwNYZQFWMp2cA5W32Z8aXssdLJrYGG",
+     "  Program ComputeBudget111111111111111111111111111111 invoke [1]",
+     "  Program ComputeBudget111111111111111111111111111111 success",
+     "  Program ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk invoke [1]",
+     "  Program ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk consumed 1937 of 1399850 compute units",
+     "  Program ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk failed: custom program error: 0x6d",
+     "Error: \"act: RPC response error -32002: Transaction simulation failed: Error processing Instruction 1: custom program error: 0x6d: 5 log messages:\\nProgram ComputeBudget111111111111111111111111111111 invoke [1]\\nProgram ComputeBudget111111111111111111111111111111 success\\nProgram ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk invoke [1]\\nProgram ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk consumed 1937 of 1399850 compute units\\nProgram ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk failed: custom program error: 0x6d; 5 log messages:\\n  Program ComputeBudget111111111111111111111111111111 invoke [1]\\n  Program ComputeBudget111111111111111111111111111111 success\\n  Program ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk invoke [1]\\n  Program ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk consumed 1937 of 1399850 compute units\\n  Program ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk failed: custom program error: 0x6d\\n\""
+    ],
+    "run": {
+     "close_at": 1796627850
+    }
+   }
+  }
+ ],
+ "keeper": {
+  "t": 53.2,
+  "result": {
+   "ok": true,
+   "lines": [
+    "authority 8dDvDXvGXU6KvRZ4iqNQ9Mti9JBZPf5haWSrZ71e4P3h trader account FGMHZLHVfpbhCPVwNYZQFWMp2cA5W32Z8aXssdLJrYGG",
+    "act: ok 5AinJVm3NsX681YecrPzL8DZvtv4hNLLJHG1p9YVCsM6DaoTdd4v5SpKQvVuMqFoJf5eJspXSxS5qBykq6XsE7Tk",
+    "entry=31484 level=0 start=1796508103 period_secs=60 buckets=[0, 0, 0] reading_period=0 status=3 reason=3 close_at=1796508140"
+   ],
+   "position": "AVGO base lots: 0",
+   "at": 1796627852,
+   "tries": 1
+  }
+ },
+ "close_at": 1796627850,
+ "auth_t": 6.0
+}

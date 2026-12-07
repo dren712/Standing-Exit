@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#07090E" />
+    <title>Standing Exit — Stock-perp protection on Phoenix</title>
+    <meta name="description" content="Close-only standing orders for Phoenix stock perps. Simulation and local mainnet copy only." />
+    <meta property="og:title" content="Standing Exit" />
+    <meta property="og:image" content="/brand/og-image.jpg" />
+    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans-latin.woff2" crossorigin />
+    <link rel="preload" as="image" href="/brand/hero-bell-night.webp" />
+    <style>html,body{margin:0;background:#07090E;color:#ECE7DA}#loader{position:fixed;inset:0;z-index:100;background:#07090E}#app[inert]{visibility:hidden}</style>
+    <link rel="stylesheet" href="/src/fonts.css" />
+    <link rel="stylesheet" href="/src/ds.css" />
+    <link rel="stylesheet" href="/src/app.css" />
+    <link rel="stylesheet" href="/src/skiper.css" />
+    <link rel="stylesheet" href="/src/polish.css" />
+  </head>
+  <body class="se is-loading">
+    <div id="loader" role="status" aria-live="polite" aria-label="Loading Standing Exit">
+      <div class="load">
+        <div class="line" id="loaderLine"><i id="loaderFill"></i></div>
+        <img class="mark" src="/brand/brand-mark.svg" alt="" width="44" height="44" />
+        <div class="nm">Standing Exit</div>
+        <div class="list" id="loaderList">
+          <div data-row="prices"><span>Phoenix prices</span><span>…</span></div>
+          <div data-row="schedule"><span>Nasdaq earnings dates</span><span>…</span></div>
+          <div data-row="gaps"><span>Overnight history · 52 markets</span><span>…</span></div>
+          <div data-row="rules"><span>Rule engine · Rust WASM</span><span>queued</span></div>
+          <div data-row="bridge"><span>Mainnet-copy bridge</span><span>optional</span></div>
+        </div>
+        <div class="btm">
+          <div class="logos" aria-label="Built on Solana, Phoenix, Helius and Solflare">
+            <img class="w-sol" src="/logos/brand/solana-word.svg" alt="Solana" /><img class="w-phx" src="/logos/brand/phoenix-word.svg" alt="Phoenix" /><img src="/logos/brand/helius-word.svg" alt="Helius" /><img class="w-sfl" src="/logos/brand/solflare-word.svg" alt="Solflare" />
+          </div>
+          <span class="cap">Simulation &amp; local mainnet copy only · Live Phoenix prices · No real funds</span>
+        </div>
+      </div>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+    <div id="app" inert>
+    <header class="hdr" id="hdr">
+      <a class="brand" href="#overview" data-nav="overview">
+        <img src="/brand/brand-mark.svg" alt="" width="22" height="22" />
+        <span id="brand">Standing Exit</span>
+      </a>
+      <span class="sim" role="note" tabindex="0" title="Simulation &amp; local mainnet copy only · Live Phoenix prices · No real funds"
+        aria-label="Simulation and local mainnet copy only. Live Phoenix prices. No real funds."><i aria-hidden="true"></i><span class="sim-long">Simulation · no real funds</span><span class="sim-short">Simulation</span></span>
+      <nav class="tabs nav-tabs" role="tablist" aria-label="Workspace views">
+        <button type="button" class="tab nav-tab on" role="tab" data-target="overview" aria-selected="true">Overview</button>
+        <button type="button" class="tab nav-tab" role="tab" data-target="protect" aria-selected="false" tabindex="-1">Protect<span class="ct">52</span></button>
+        <button type="button" class="tab nav-tab" role="tab" data-target="proof" aria-selected="false" tabindex="-1">Mainnet Proof</button>
+        <button type="button" class="tab nav-tab" role="tab" data-target="replay" aria-selected="false" tabindex="-1">Replay</button>
+        <i id="tabIndicator" class="tab-ind" aria-hidden="true"></i>
+      </nav>
+      <span class="sp"></span>
+      <span class="clock" id="clockBar">NY <b>—</b> · You <b>—</b></span>
+      <span class="marks" aria-label="Built on Solana, Phoenix, Helius and Solflare">
+        <span>Built on</span>
+        <a href="https://solana.com" target="_blank" rel="noreferrer" aria-label="Solana" title="Solana: program runtime and clock"><img src="/logos/brand/solana.svg" alt="" /></a>
+        <a href="https://www.phoenix.trade" target="_blank" rel="noreferrer" aria-label="Phoenix" title="Phoenix: stock perp markets, ReduceOnly CPI"><img src="/logos/brand/phoenix-mark.svg" alt="" /></a>
+        <a href="https://www.helius.dev" target="_blank" rel="noreferrer" aria-label="Helius" title="Helius: mainnet RPC for the local copy"><img src="/logos/brand/helius.svg" alt="" /></a>
+        <a href="https://solflare.com" target="_blank" rel="noreferrer" aria-label="Solflare" title="Solflare: wallet and order signature"><img src="/logos/brand/solflare-icon.svg" alt="" style="border-radius:4px" /></a>
+      </span>
+      <button type="button" class="wallet" id="walletChip" aria-label="Connect Solflare"><img src="/logos/brand/solflare-icon.svg" alt="" /><span id="walletChipLabel">Connect Solflare</span></button>
+    </header>
+
+    <main data-active-view="overview">
+      <!-- ============ VIEW 1: OVERVIEW ============ -->
+      <div class="view-panel" data-view="overview" role="tabpanel" aria-label="Overview">
+        <section class="hero" id="hero" aria-label="The New York trading day: the standing exit at 15:00, one hour before the closing bell">
+          <div class="art" id="heroArt" aria-hidden="true"></div>
+          <div class="scrim" aria-hidden="true"></div>
+          <div class="copy">
+            <p class="eyebrow">Scheduled exits for Phoenix stock perps · before earnings</p>
+            <h1 class="display"><span class="ln"><span>Out before the bell,</span></span><span class="ln"><span>while you sleep.</span></span></h1>
+            <p class="lead">
+              Earnings land after New York's closing bell, <b class="num c-bell" id="heroClose">4:00 PM</b> your time, and the
+              price can jump past a stop-loss in one minute. Schedule your stock perp to close an hour before the bell.
+              The order can only close. It cannot open a trade or touch your collateral.
+            </p>
+            <div class="cta">
+              <a class="btn pri" href="#stockCard" data-nav="protect">Open Protect workspace <span class="arr" aria-hidden="true">→</span></a>
+              <a class="btn txt" href="#forkCard" data-nav="proof">Watch the mainnet-copy close</a>
+            </div>
+          </div>
+          <div class="bellcap" aria-hidden="true">15:00 NY<span>your exit · 1h before the bell</span></div>
+          <div class="ruler" aria-hidden="true">
+            <div class="tk" style="--x:27.45%">09:30 · <span class="dx">NY </span>open</div>
+            <div class="tk bell" style="--x:74.2%">15:00 · your exit</div>
+            <div class="tk tk-close" style="--x:82.7%">16:00 · bell</div>
+            <div class="now" id="sessionNeedle" title="Current New York time">NOW</div>
+            <div class="night">overnight →</div>
+          </div>
+        </section>
+
+        <div class="wrap">
+          <div class="built" data-reveal-group aria-label="Built on">
+            <div><span class="label">Built on</span></div>
+            <a class="bcell" href="https://solana.com" target="_blank" rel="noreferrer"><img src="/logos/brand/solana-word.svg" alt="Solana" style="height:19px" /><span class="cap">Program runtime and clock</span></a>
+            <a class="bcell" href="https://www.phoenix.trade" target="_blank" rel="noreferrer"><img src="/logos/brand/phoenix-word.svg" alt="Phoenix" style="height:19px" /><span class="cap">Stock perp markets, ReduceOnly CPI</span></a>
+            <a class="bcell" href="https://www.helius.dev" target="_blank" rel="noreferrer"><img src="/logos/brand/helius-word.svg" alt="Helius" /><span class="cap">Mainnet RPC for the local copy</span></a>
+            <a class="bcell" href="https://solflare.com" target="_blank" rel="noreferrer"><img src="/logos/brand/solflare-word.svg" alt="Solflare" style="height:25px" /><span class="cap">Wallet and order signature</span></a>
+          </div>
+
+          <ul class="stats" id="heroStats" data-reveal-group aria-label="Earnings nights on Phoenix stock perps">
+            <li><span class="sk" style="width:220px;height:86px"></span><span class="sk" style="width:280px;height:66px;margin-top:24px"></span></li>
+            <li><span class="sk" style="width:200px;height:86px"></span><span class="sk" style="width:280px;height:66px;margin-top:24px"></span></li>
+            <li><span class="sk" style="width:80px;height:86px"></span><span class="sk" style="width:280px;height:66px;margin-top:24px"></span></li>
+          </ul>
+
+          <section class="stopcase" id="stopCase" aria-label="Why a stop-loss fails on an earnings report" hidden></section>
+
+          <section class="howto" aria-label="How it works">
+            <span class="label">How it works</span>
+            <ol class="steps how" data-reveal-group>
+              <li><div class="k">01 · Schedule</div><h3>Pick the event</h3><p>Before the next earnings report, or before the weekend, on any of 52 Phoenix stock perps.</p></li>
+              <li><div class="k">02 · Authorize</div><h3>Sign once</h3><p>Give a Solana program one permission: close this position. It cannot add size or touch collateral.</p></li>
+              <li class="bell"><div class="k">03 · Execute</div><h3>Sleep</h3><p>Nobody can close it early. Once the time arrives, any wallet can send the close, so it does not depend on our server.</p></li>
+            </ol>
+          </section>
+
+          <div class="closing" data-reveal>
+            <h2 class="h1">See the close run on a local copy of Solana mainnet.</h2>
+            <div class="closing-act">
+              <a class="btn txt" href="#stockCard" data-nav="protect">Open Protect workspace →</a>
+              <a class="btn sec" href="#forkCard" data-nav="proof">Watch the 7-step run</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ VIEW 2: PROTECT ============ -->
+      <div class="view-panel" data-view="protect" role="tabpanel" aria-label="Protect" hidden>
+        <div class="wrap">
+          <div class="phead">
+            <span class="label">Upcoming earnings · select a Phoenix stock perp</span>
+            <span class="cap num">52 markets · Dates from Phoenix</span>
+          </div>
+          <div class="strip-box">
+            <div class="strip" id="calendarStrip" aria-busy="true">
+              <span class="ec sk-card"><span class="sk" style="width:28px;height:28px"></span><span class="sk" style="height:28px"></span><span class="sk f" style="height:14px"></span></span>
+              <span class="ec sk-card"><span class="sk" style="width:28px;height:28px"></span><span class="sk" style="height:28px"></span><span class="sk f" style="height:14px"></span></span>
+              <span class="ec sk-card"><span class="sk" style="width:28px;height:28px"></span><span class="sk" style="height:28px"></span><span class="sk f" style="height:14px"></span></span>
+              <span class="ec sk-card"><span class="sk" style="width:28px;height:28px"></span><span class="sk" style="height:28px"></span><span class="sk f" style="height:14px"></span></span>
+              <span class="ec sk-card"><span class="sk" style="width:28px;height:28px"></span><span class="sk" style="height:28px"></span><span class="sk f" style="height:14px"></span></span>
+              <span class="ec sk-card"><span class="sk" style="width:28px;height:28px"></span><span class="sk" style="height:28px"></span><span class="sk f" style="height:14px"></span></span>
+            </div>
+            <button type="button" class="strip-nav" id="stripNext" aria-label="Scroll to later reports">→</button>
+          </div>
+
+          <section class="ws" id="stockCard">
+            <div class="ws-main">
+              <div class="ws-top">
+                <div class="stockhd" id="stockHead"><span class="sk" style="width:44px;height:44px;border-radius:12px"></span><span class="sk" style="width:220px;height:44px"></span></div>
+                <div class="lev"><span class="cap">Leverage</span>
+                  <div class="seg num" id="leverage" role="group" aria-label="Leverage">
+                  </div>
+                </div>
+              </div>
+              <div id="nights" aria-live="polite">
+                <span class="sk" style="width:80%;height:64px;margin-top:36px"></span>
+                <span class="sk" style="width:60%;height:74px;margin-top:28px"></span>
+                <span class="sk" style="width:100%;height:300px;margin-top:36px"></span>
+              </div>
+            </div>
+
+            <aside class="panel ticket" id="ticket">
+              <div class="hd">
+                <h2 class="h2">Standing order</h2>
+                <span class="pill rise"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="5.2" width="8" height="5.3" rx="1.3"/><path d="M4 5V3.7a2 2 0 0 1 4 0V5"/></svg> Close-only</span>
+              </div>
+              <label class="fl">
+                <span class="cap">Phoenix stock perp · 52 markets</span>
+                <span class="field sel"><i class="lg" id="stockLogo" aria-hidden="true"></i><select id="stock" aria-label="Stock"></select><i class="chev" aria-hidden="true"></i></span>
+              </label>
+              <div class="fl">
+                <span class="cap">Close before</span>
+                <div class="seg" id="event" role="group" aria-label="Close before">
+                  <button type="button" data-event="earnings" class="on">Earnings</button>
+                  <button type="button" data-event="weekend">Weekend</button>
+                </div>
+              </div>
+              <div class="when">
+                <span class="cap">Closes at · New York</span>
+                <div id="closeTimes" hidden>
+                  <div class="big"><strong id="closeNy">—</strong></div>
+                  <div class="two">
+                    <div><span class="cap">Your local time</span><strong class="num" id="closeLocal">—</strong></div>
+                    <div><span class="cap">Countdown</span><strong class="num c-dusk" id="closeIn">—</strong></div>
+                  </div>
+                </div>
+                <p class="small" id="closeLine">Loading Phoenix schedule…</p>
+              </div>
+              <ul class="guar">
+                <li>Closes the full position at the set time, 3:00 PM New York. No price trigger involved.</li>
+                <li><span>Sends only a Phoenix <code>ReduceOnly</code> order. It cannot add size or move collateral.</span></li>
+                <li>Early calls are refused on-chain. After the time, any wallet can trigger it.</li>
+              </ul>
+              <div class="sign" id="solflareCard">
+                <button class="btn pri full" id="solflareConnect" type="button"><img src="/logos/brand/solflare-icon.svg" alt="" />Connect Solflare to sign order</button>
+                <button class="btn pri full" id="solflareSign" type="button" hidden>Sign this standing order as a message</button>
+                <p class="cap sign-note">Off-chain message signature (0 SOL gas) · Reads mainnet positions via Solflare.</p>
+                <button class="btn sec full" id="sampleBtn" type="button">Try it with a sample position · no wallet</button>
+                <div id="sampleOut" aria-live="polite"></div>
+                <div id="solflareOut"></div>
+                <div id="solflareSigned"></div>
+              </div>
+              <p class="cap sim-note">Simulation only — nothing here places a live mainnet order. See the live local mainnet-copy close in Mainnet Proof.</p>
+            </aside>
+          </section>
+        </div>
+      </div>
+
+      <!-- ============ VIEW 3: MAINNET PROOF ============ -->
+      <div class="view-panel" data-view="proof" role="tabpanel" aria-label="Mainnet Proof" hidden>
+        <div class="wrap">
+          <div class="pgrid">
+            <section id="forkCard" class="fork is-offline">
+              <div class="fork-pills">
+                <span class="pill dusk" id="forkClock" role="status"><i class="dot" aria-hidden="true"></i>Checking local fork…</span>
+                <span class="pill">Play-money fork wallet</span>
+              </div>
+              <h1 class="h1">Scheduled close on a local copy of Solana mainnet</h1>
+              <p class="lead fork-lead">
+                Runs against Phoenix's real mainnet program bytecode and live AVGO order book via Helius RPC. Step 6
+                proves early calls are rejected on-chain; Step 7 closes autonomously at the 45-second bell.
+              </p>
+              <section class="banner info" id="forkOffline" role="status" hidden>
+                <span class="ic" aria-hidden="true">i</span>
+                <span class="gr">The interactive run needs the local Solana fork bridge at <code>/fork-api</code>. The verified
+                  results below are from the last recorded run.</span>
+                <button type="button" class="lnk" id="forkRecheck">Check again</button>
+              </section>
+              <div class="runbar">
+                <button class="btn pri" id="forkPlay" type="button" disabled>Play full run · ~60s</button>
+                <span class="cap">Or click each step individually</span>
+                <div class="track" aria-hidden="true">
+                  <span class="lbl" style="left:0">authorized</span><span class="lbl c-bell" style="right:0">bell · 45s</span>
+                  <i class="fill" id="forkFill"></i><i class="b"></i>
+                </div>
+              </div>
+              <ol class="rail" id="forkSteps"></ol>
+            </section>
+
+            <div class="pside">
+              <aside class="panel kvp" aria-label="On-chain program">
+                <div class="kvp-hd"><h2 class="h2">On-chain program</h2><span class="pill">Rust PDA</span></div>
+                <div class="kv">
+                  <div><span class="k">CPI target</span><span class="num">Phoenix Perps<br /><span class="t3">mainnet bytecode</span></span></div>
+                  <div><span class="k">Order flag</span><span class="num c-rise">ReduceOnly = true</span></div>
+                  <div><span class="k">Early-call guard</span><span class="num">Clock sysvar, strict ≥</span></div>
+                  <div><span class="k">Browser rule engine</span><span class="num">Same Rust core (WASM)</span></div>
+                </div>
+              </aside>
+              <div class="real">
+                <h2 class="h2">What is real</h2>
+                <ul class="blist ok">
+                  <li>Live Phoenix prices, Nasdaq earnings dates, and six-month overnight price history.</li>
+                  <li>The Solana program: written in Rust and tested directly against Phoenix's mainnet bytecode.</li>
+                  <li>The rule engine: this page runs the same compiled Rust rules (via WebAssembly) that run on-chain.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="simrow" data-reveal>
+            <h2 class="h2">What is simulated</h2>
+            <ul class="blist dsk">
+              <li>No position on this page is a real trade. Practice plans and mainnet-copy trades use play money.</li>
+              <li>The program is not deployed to Solana mainnet, and Phoenix has no public devnet.</li>
+              <li>Practice checks use each period's closing mark price; on-chain checks take the median of three samples.</li>
+              <li>Funding payments and price slippage are excluded from historical estimates.</li>
+              <li>On the mainnet copy, wallet funds and Phoenix trading permission are provisioned locally. On real Phoenix, Phoenix approves traders itself.</li>
+            </ul>
+          </div>
+
+          <section class="shown" id="proofCard" hidden>
+            <h2 class="h1 sect">What the Solana program has been shown to do</h2>
+            <p class="small shown-intro" id="proofIntro"></p>
+            <div id="proof"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ============ VIEW 4: REPLAY ============ -->
+      <div class="view-panel" data-view="replay" role="tabpanel" aria-label="Replay" hidden>
+        <div class="wrap">
+          <div class="rhead">
+            <div class="rhead-l">
+              <div class="mwrap">
+                <div class="cap rcap">Market</div>
+                <button type="button" class="mpick" id="market" aria-haspopup="listbox" aria-expanded="false" aria-controls="marketPop">
+                  <i class="lg" id="marketLogo" aria-hidden="true"></i><b id="marketSym">…</b><span id="marketName"></span><i class="mchev" aria-hidden="true"></i>
+                </button>
+                <select id="replayMarket" class="vh" aria-label="Market to replay" tabindex="-1"></select>
+                <div class="pop" id="marketPop" hidden>
+                  <label class="srch">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+                    <input id="marketSearch" type="text" autocomplete="off" spellcheck="false" placeholder="Search 52 stock perps and SOL"
+                      role="combobox" aria-expanded="true" aria-controls="marketList" aria-autocomplete="list" aria-label="Search markets" />
+                    <span class="num cap" aria-hidden="true">/</span>
+                  </label>
+                  <div class="pop-list" id="marketList" role="listbox" aria-label="Markets"></div>
+                  <div class="cap pop-ft"><span>↑↓ move · Enter select · Esc close</span><span class="num" id="marketCount"></span></div>
+                </div>
+              </div>
+              <div>
+                <div class="cap rcap">Phoenix mark price · 15m periods</div>
+                <div class="price" id="price" aria-live="off"><span class="sk" style="width:210px;height:52px"></span></div>
+              </div>
+            </div>
+            <div class="rhead-r">
+              <span class="pill dusk" id="mode">Live</span>
+              <span class="cap" id="modeHint">Click any past candle to replay your plan from there</span>
+              <button class="lnk" id="back" hidden type="button">Back to live →</button>
+            </div>
+          </div>
+          <div id="replayAlert"></div>
+
+          <div class="ws ws-replay">
+            <section class="ws-main">
+              <div class="well chart-well" id="chartWell"><div id="chart"></div></div>
+              <div id="preview" class="banner info preview" role="status" hidden></div>
+              <div class="plans-box">
+                <h3 class="h3">Your practice plans</h3>
+                <div id="plans"></div>
+              </div>
+            </section>
+
+            <form class="panel ticket" id="form" onsubmit="return false">
+              <div class="hd"><h2 class="h2">Practice plan</h2><span class="pill dusk">Paper mode</span></div>
+              <div class="seg side-seg" id="side" role="group" aria-label="Direction">
+                <button type="button" data-long="1" class="on">Long</button>
+                <button type="button" data-long="0">Short</button>
+              </div>
+              <label class="fl">
+                <span class="cap">Position size (practice USD)</span>
+                <span class="field"><input id="size" class="gr num" type="number" min="10" step="10" value="50" /><span class="cap">USD</span></span>
+              </label>
+              <div class="chks">
+                <label class="chk"><input id="useTime" type="checkbox" checked /><span>Close if it is not in profit after 3 hours</span></label>
+                <label class="chk"><input id="useLevel" type="checkbox" checked /><span id="levelLabel">Close if a 15-minute period ends below my level</span></label>
+              </div>
+              <div class="lvls" id="levels"></div>
+              <div class="happen">
+                <span class="label">Before you start · every exit path</span>
+                <ul class="paths" id="happen"><li class="sk-line"><span class="sk" style="height:14px;width:90%"></span></li><li class="sk-line"><span class="sk" style="height:14px;width:76%"></span></li><li class="sk-line"><span class="sk" style="height:14px;width:84%"></span></li></ul>
+                <p class="cap" id="fees"></p>
+              </div>
+              <p class="banner err" id="error" role="alert" hidden></p>
+              <div>
+                <button class="btn pri full" id="start" type="button" disabled>Waiting for prices…</button>
+                <p class="cap sign-note">No wallet needed. Follows live Phoenix prices and trades nothing.</p>
+              </div>
+            </form>
+          </div>
+
+          <section class="hist" data-reveal>
+            <div class="hist-hd">
+              <h2 class="h1 sect">30-day Phoenix price history replay · <span data-replay-symbol>…</span></h2>
+              <span class="cap num" id="replayMeta"></span>
+            </div>
+            <p class="small hist-desc">One trade opened every hour, long and short, each ended by its plan or after 24 hours. Recomputed in your browser from Phoenix's price history via Rust WASM each time this page loads.</p>
+            <div id="table"><div class="hist-grid"><span class="sk" style="height:180px"></span><span class="sk" style="height:180px"></span></div></div>
+            <p class="small hist-desc" id="reading"></p>
+          </section>
+        </div>
+      </div>
+
+      <footer class="ftr site-footer" aria-label="Technology credits">
+        <div class="wrap">
+          <div class="row">
+            <a class="brand" href="#overview" data-nav="overview"><img src="/brand/brand-mark.svg" alt="" width="22" height="22" />Standing Exit</a>
+            <div class="logos">
+              <a href="https://solana.com" target="_blank" rel="noreferrer"><img class="w-sol" src="/logos/brand/solana-word.svg" alt="Solana" /></a>
+              <a href="https://www.phoenix.trade" target="_blank" rel="noreferrer"><img class="w-phx" src="/logos/brand/phoenix-word.svg" alt="Phoenix" /></a>
+              <a href="https://www.helius.dev" target="_blank" rel="noreferrer"><img src="/logos/brand/helius-word.svg" alt="Helius" /></a>
+              <a href="https://solflare.com" target="_blank" rel="noreferrer"><img class="w-sfl" src="/logos/brand/solflare-word.svg" alt="Solflare" /></a>
+            </div>
+          </div>
+          <div class="row row2">
+            <p class="cap">Simulation &amp; local mainnet copy only · Live Phoenix prices · No real funds. Built for the Solana Perps &amp; Prediction Markets Hackathon.</p>
+            <p class="cap num" id="footClock"></p>
+          </div>
+        </div>
+      </footer>
+    </main>
+    </div>
+
+    <div class="sticky" id="protectBar" hidden>
+      <div><span class="cap">Closes at · New York</span><b class="num c-bell" id="protectBarTime">—</b></div>
+      <button type="button" class="btn pri sm" id="protectBarBtn">Review order</button>
+    </div>
+    <nav class="mbar" id="mbar" aria-label="Views">
+      <a href="#overview" data-nav="overview" data-mtab="overview" class="on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6V17h-4.5v-4.5h-5V17H3z"/></svg>Overview</a>
+      <a href="#protect" data-nav="protect" data-mtab="protect"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16.5 5v5c0 3.6-2.7 6.4-6.5 7.5C6.200 16.4 3.500 13.600 3.500 10V5z"/></svg>Protect</a>
+      <a href="#proof" data-nav="proof" data-mtab="proof"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.500 4 4 8-9"/></svg>Proof</a>
+      <a href="#replay" data-nav="replay" data-mtab="replay"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9m4 7V4m4 12v-5m4 5V7"/></svg>Replay</a>
+    </nav>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

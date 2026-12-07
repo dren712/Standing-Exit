@@ -1,0 +1,170 @@
+/* ===== Motion and interaction polish. Loaded after app.css; overrides only motion, states and touch. ===== */
+
+/* ---- tokens ---- */
+.se{
+  --ease-drawer:cubic-bezier(.32,.72,0,1);   /* sheets */
+  --t-press:140ms;                            /* press feedback: 100–160ms */
+  --t-move:240ms;                             /* on-screen UI movement stays under 300ms */
+  --t-sheet:420ms;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ---- tab switch ---- */
+/* One short cross-fade. The underline moves with a transform only (no width animation). */
+.se .view-panel{transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+.se .view-panel.is-leaving{opacity:0;transform:none;transition-duration:90ms;transition-timing-function:var(--ease-out)}
+.se .view-panel.is-entering{opacity:0;transform:translateY(6px);transition:none}
+.se .tab-ind{width:100px;border-radius:0;transform-origin:0 50%;transition:transform var(--t-move) var(--ease-out)}
+.se .tab-ind:not([style*="transform"]){opacity:0}
+.se .tab-ind.no-anim{transition:none}
+.se .tab:active{color:var(--paper)}
+.se .mbar a{transition:color var(--t-fast) var(--ease-std);touch-action:manipulation}
+.se .mbar svg{transition:transform var(--t-press) var(--ease-out)}
+.se .mbar a:active{color:var(--paper)}
+.se .mbar a:active svg{transform:scale(.9)}
+
+/* ---- scroll reveals ---- */
+/* Delays shrink from child to child (set as --d in motion.ts) instead of a fixed 60ms step. */
+.se.js-motion [data-reveal],.se.js-motion [data-reveal-group]>*{transition-delay:var(--d,0ms)}
+.se.js-motion [data-reveal].rv-now,.se.js-motion [data-reveal-group].rv-now>*{transition:none}
+/* The clock needle is a reading, not an entrance: it is placed, not slid along `left`. */
+.se .ruler .now{transition:none}
+/* Its pulse runs on transform and opacity instead of repainting a box-shadow forever. */
+.se .ruler .now::after{animation:none}
+.se .ruler .now::before{content:"";position:absolute;left:50%;bottom:0;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--dusk);opacity:.5;animation:pl-pulse 2s var(--ease-out) infinite;pointer-events:none}
+@keyframes pl-pulse{to{transform:scale(3.8);opacity:0}}
+
+/* ---- press feedback ---- */
+.se .btn{transition:transform var(--t-press) var(--ease-out),background var(--t-fast) var(--ease-std),border-color var(--t-fast) var(--ease-std);touch-action:manipulation}
+.se .btn:active{transform:scale(.97)}
+.se .btn.txt{transition:border-color var(--t-fast) var(--ease-std),opacity var(--t-fast) var(--ease-std)}
+.se .btn.txt:active{transform:none;opacity:.7}
+.se .btn[disabled],.se .btn[disabled]:hover,.se .btn[disabled]:active{transform:none;background:var(--raised);border-color:var(--line)}
+.se .lnk{transition:border-color var(--t-fast) var(--ease-std),opacity var(--t-fast) var(--ease-std);touch-action:manipulation}
+.se .lnk:active{opacity:.7}
+.se .wallet,.se .mpick,.se .lvls button{touch-action:manipulation}
+.se .wallet{transition:transform var(--t-press) var(--ease-out),border-color var(--t-fast) var(--ease-std),background var(--t-fast) var(--ease-std)}
+.se .mpick{transition:transform var(--t-press) var(--ease-out),border-color var(--t-fast) var(--ease-std)}
+.se .lvls button{transition:transform var(--t-press) var(--ease-out),border-color var(--t-fast) var(--ease-std),background var(--t-fast) var(--ease-std)}
+.se .wallet:active,.se .lvls button:not([disabled]):active{transform:scale(.97)}
+.se .mpick:active{transform:scale(.985)}
+.se .strip-nav{transition:transform var(--t-press) var(--ease-out),border-color var(--t-fast) var(--ease-std),opacity var(--t-fast) var(--ease-std)}
+.se .strip-nav:active{transform:translateY(-50%) scale(.94)}
+.se .chk input{transition:transform var(--t-press) var(--ease-out),background var(--t-fast) var(--ease-std),border-color var(--t-fast) var(--ease-std)}
+.se .chk:active input{transform:scale(.88)}
+.se .pop .it:active{background:var(--hover)}
+.se .rail button.tt{transition:color var(--t-fast) var(--ease-std),opacity var(--t-fast) var(--ease-std)}
+.se .rail button.tt:not([disabled]):active{opacity:.7}
+
+/* ---- earnings cards ---- */
+.se .ec{transition:transform var(--t-press) var(--ease-out),border-color var(--t-fast) var(--ease-std),background var(--t-fast) var(--ease-std);touch-action:manipulation}
+.se button.ec:active{transform:scale(.98)}
+.se .strip{overscroll-behavior-x:contain}
+
+/* ---- segmented controls ---- */
+.se .seg button{transition:color var(--t-fast) var(--ease-std),transform var(--t-press) var(--ease-out);touch-action:manipulation}
+.se .seg button:active{transform:scale(.97)}
+/* The thumb is a full-width layer clipped to the chosen option; moving the clip moves the thumb. ::before is its 1px ring, ::after its fill. */
+.se .seg.has-thumb::before,.se .seg.has-thumb::after{content:"";position:absolute;inset:3px;pointer-events:none}
+.se .seg.has-thumb::before{background:linear-gradient(var(--line-2),var(--line-2)),var(--hover);clip-path:inset(0 var(--seg-r,0px) 0 var(--seg-l,0px) round 7px)}
+.se .seg.has-thumb::after{background:var(--hover);clip-path:inset(1px calc(var(--seg-r,0px) + 1px) 1px calc(var(--seg-l,0px) + 1px) round 6px)}
+.se .seg.seg-anim::before,.se .seg.seg-anim::after{transition:clip-path 200ms var(--ease-out)}
+.se .seg.has-thumb button{position:relative;z-index:1}
+.se .seg.has-thumb button.on{background:none;box-shadow:none}
+
+/* ---- stock select and fields ---- */
+.se .field{transition:border-color var(--t-fast) var(--ease-std)}
+.se .field.sel:has(select:focus-visible){outline:2px solid var(--paper);outline-offset:3px}
+.se .field.sel .chev{transition:transform var(--t-press) var(--ease-out)}
+.se .field.sel:active .chev{transform:rotate(45deg) translate(0,0)}
+
+/* ---- overnight bars ---- */
+/* Bars rise from a visible stub, not from nothing, and do not replay when only leverage changes. */
+.se .nchart .bar{animation:pl-bar 420ms var(--ease-out) backwards;animation-delay:calc(var(--i)*2ms)}
+@keyframes pl-bar{from{transform:scaleY(.2);opacity:0}}
+.se #nights.no-draw .nchart .bar{animation:none}
+
+/* ---- market picker ---- */
+.se .pop.no-anim{animation:none}
+
+/* ---- loader hand-off ---- */
+/* The fill grows with scaleY and the backdrop fades with opacity: neither lays out or repaints the page. */
+.se #loader{background:none}
+.se #loader::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--night);transition:opacity var(--t-draw) var(--ease-out)}
+.se #loader.is-exit{background:none;transition:none}
+.se #loader.is-exit::before{opacity:0}
+.se #loader .line i{height:100%;transform:scaleY(0);transform-origin:50% 0;transition:transform var(--t-move) var(--ease-out)}
+
+/* ---- recorded run ---- */
+.se .track .fill{width:100%;transform:scaleX(0);transform-origin:0 50%;transition:transform 500ms linear}
+.se .rail .n{position:relative}
+.se .rail li.done .n,.se .rail li.rej .n{animation:pl-node 260ms var(--ease-out)}
+@keyframes pl-node{from{transform:scale(.9);opacity:.5}}
+.se .rail .lg2>div{animation:pl-line 260ms var(--ease-out) both}
+@keyframes pl-line{from{opacity:0;transform:translateY(4px)}}
+/* The connector to the next step draws downward once a step confirms. */
+.se .rail .done::before{background:var(--line-2)}
+.se .rail li::after{content:"";position:absolute;left:15.5px;top:32px;bottom:0;width:1px;background:rgba(63,207,154,.4);transform:scaleY(0);transform-origin:50% 0;transition:transform 420ms var(--ease-out) 80ms;pointer-events:none}
+.se .rail li.done::after{transform:scaleY(1)}
+.se .rail li:last-child::after{display:none}
+/* The step in flight: one quiet ring. */
+.se .rail li.is-now .n::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid var(--dusk);opacity:0;animation:pl-ring 1.6s var(--ease-out) infinite;pointer-events:none}
+@keyframes pl-ring{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.55)}}
+.se .rail .st{transition:color var(--t-base) var(--ease-std)}
+
+/* ---- phones ---- */
+@media (max-width:768px){
+  .se .rail li::after{left:13.5px;top:28px}
+  /* Sheet: drawer curve in, quicker out. */
+  .se .pop{animation:se-sheet var(--t-sheet) var(--ease-drawer)}
+  .se .pop.is-closing{animation:se-sheet-out 220ms var(--ease-out) forwards}
+  .se .pop-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  body:has(.pop-scrim){overflow:hidden}
+  /* Review bar rises from behind the tab bar instead of popping in. */
+  .se .sticky:not([hidden]){transition:transform 260ms var(--ease-out),opacity 200ms var(--ease-out)}
+  @starting-style{.se .sticky:not([hidden]){transform:translateY(100%);opacity:0}}
+}
+@media (pointer:coarse){
+  /* 16px stops iOS zooming the page when a field takes focus. */
+  .se .field input,.se .field.sel select,.se .pop .srch input{font-size:16px}
+  /* Larger hit areas without changing the layout. */
+  .se .seg button::after,.se .lnk::after{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+  .se .seg button,.se .lnk{position:relative}
+}
+
+/* ---- hover only where there is a pointer that hovers ---- */
+/* On touch a tap leaves :hover stuck, so every hover style returns to its resting value. */
+@media (hover:none){
+  .se .tab:not(.on):hover{color:var(--text-3)}
+  .se .btn.pri:not([disabled]):hover{background:var(--bell)}
+  .se .btn.sec:not([disabled]):hover{border-color:var(--line-2);background:rgba(236,231,218,.03)}
+  .se .lnk:hover,.se .btn.txt:hover{border-color:var(--line-3)}
+  .se .btn:hover .arr{transform:none}
+  .se .marks a:hover{opacity:.9}
+  .se .wallet:hover{border-color:var(--line-2);background:rgba(236,231,218,.03)}
+  .se .built .bcell:hover img{filter:brightness(0) invert(1);opacity:.78}
+  .se .logos a:hover img:not(.c){filter:brightness(0) invert(1);opacity:.62}
+  .se .ec:not(.on):hover{border-color:var(--line)}
+  .se .strip-nav:hover{border-color:var(--line-2)}
+  .se .seg button:not(.on):hover{color:var(--text-3)}
+  .se .rail button.tt:hover:not([disabled]){color:var(--paper)}
+  .se .mpick:not([aria-expanded="true"]):hover{border-color:var(--line-2)}
+  .se .pop .it:not(.on):hover{background:none}
+  .se .lvls button:not(.on):hover{border-color:var(--line)}
+}
+
+/* ---- reduced motion: no movement, short fades only ---- */
+@media (prefers-reduced-motion:reduce){
+  .se .view-panel,.se .view-panel.is-leaving,.se .view-panel.is-entering{transform:none;transition:opacity 120ms linear}
+  .se .tab-ind,.se .seg.seg-anim::before,.se .seg.seg-anim::after,.se .track .fill,.se #loader .line i,.se .rail li::after,.se .field.sel .chev,.se .mbar svg{transition:none}
+  .se .btn,.se .btn:active,.se .wallet:active,.se .mpick:active,.se .lvls button:active,.se button.ec:active,.se .seg button:active,.se .chk:active input,.se .mbar a:active svg{transform:none}
+  .se .strip-nav:active{transform:translateY(-50%)}
+  .se.js-motion [data-reveal],.se.js-motion [data-reveal-group]>*{opacity:1;transform:none;transition:none}
+  .se .ruler .now::before,.se .rail li.is-now .n::after{animation:none;opacity:0}
+  .se .nchart .bar,.se .rail li.done .n,.se .rail li.rej .n{animation:none}
+  .se .rail .lg2>div{animation:pl-fade 120ms linear both}
+  .se #loader::before{transition:opacity 120ms linear}
+  .se .sticky:not([hidden]){transition:opacity 120ms linear}
+  @starting-style{.se .sticky:not([hidden]){transform:none}}
+}
+@keyframes pl-fade{from{opacity:0}}

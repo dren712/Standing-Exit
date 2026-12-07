@@ -1,0 +1,69 @@
+/* ===== Patterns ported from skiper-ui.com to vanilla CSS. Loaded after app.css. =====
+   Scroll-driven parts sit behind @supports and a no-preference motion query;
+   without either, every section keeps the static look from ds.css / app.css. */
+
+/* --- Overview figures: sources share one baseline across the three columns --- */
+.se .stats>li{display:flex;flex-direction:column}
+.se .stats .cap{margin-top:auto;padding-top:16px}
+
+/* --- Stop-loss chart: same recessed well as the Protect chart --- */
+.se .mchart{box-sizing:border-box;padding:28px 12px 18px 24px;background:#05070B;border:1px solid var(--line);border-radius:var(--r-2);overflow:hidden}
+.se .closing .h1{text-wrap:balance}
+
+/* --- Standing-order ticket: the close time is the one recessed field --- */
+.se .ticket .when{padding:18px 18px 16px;background:#05070B;border:1px solid var(--line);border-radius:var(--r-2)}
+
+/* --- Proof step list: the connector fills downward as each step lands (timeline) --- */
+.se .rail .done::before{background:var(--line-2)}
+.se .rail li::after{content:"";position:absolute;left:15.5px;top:32px;bottom:0;width:1px;background:rgba(63,207,154,.5);transform:scaleY(0);transform-origin:top;transition:transform var(--t-base) var(--ease-out)}
+.se .rail li:last-child::after{display:none}
+.se .rail li.done::after{transform:scaleY(1)}
+.se .rail li.keeper.todo .n{border-color:rgba(242,184,75,.45);color:var(--bell)}
+@media (max-width:768px){
+  .se .rail li::after{left:13.5px;top:28px}
+}
+
+/* --- Earnings strip: edge fades follow the scroll position (Skiper87 scroll-fade, turned sideways) --- */
+@supports (animation-timeline:scroll()){
+  @property --sk-l{syntax:"<length>";inherits:false;initial-value:0px}
+  @property --sk-r{syntax:"<length>";inherits:false;initial-value:0px}
+  .se .strip,.se .strip.at-end{
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--sk-l),#000 calc(100% - var(--sk-r)),transparent 100%);
+    mask-image:linear-gradient(90deg,transparent 0,#000 var(--sk-l),#000 calc(100% - var(--sk-r)),transparent 100%);
+    animation:sk-fade-l linear both,sk-fade-r linear both;
+    animation-timeline:scroll(self inline),scroll(self inline);
+  }
+  @keyframes sk-fade-l{0%{--sk-l:0px}8%,100%{--sk-l:56px}}
+  @keyframes sk-fade-r{0%,92%{--sk-r:72px}100%{--sk-r:0px}}
+}
+
+/* --- Lines drawn by scroll (Skiper19 path-follows-scroll, reduced to straight segments) --- */
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    /* How it works: the rail draws from step to step and the bell lights last */
+    .se .steps.how{view-timeline-name:--sk-how}
+    .se .steps.how>li:not(:last-child)::after{content:"";position:absolute;left:11px;top:5px;width:calc(100% - 11px);height:1px;background:var(--line-3);transform-origin:left;animation:sk-draw-x linear both;animation-timeline:--sk-how;animation-range:entry 60% cover 20%}
+    .se .steps.how>li:nth-child(2)::after{background:linear-gradient(90deg,var(--line-3),var(--bell));animation-range:cover 20% cover 30%}
+    .se .steps.how>li.bell::before{animation:sk-bell linear both;animation-timeline:--sk-how;animation-range:cover 28% cover 32%}
+    @keyframes sk-draw-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @keyframes sk-draw-y{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+    @keyframes sk-bell{from{background:var(--night);border-color:var(--line-3);box-shadow:0 0 0 0 transparent}}
+
+    /* Stop-loss chart: the minute prices are wiped in left to right, so the gap arrives as you read */
+    .se .mchart{view-timeline-name:--sk-chart}
+    .se .mchart .px{animation:sk-wipe linear both;animation-timeline:--sk-chart;animation-range:entry 35% cover 42%}
+    .se .mchart circle.fl{animation:sk-dot linear both;animation-timeline:--sk-chart;animation-range:cover 30% cover 36%}
+    @keyframes sk-wipe{from{clip-path:inset(-8px 100% -8px -8px)}to{clip-path:inset(-8px -8px -8px -8px)}}
+    @keyframes sk-dot{from{opacity:0}}
+
+    @media (max-width:768px){
+      .se .steps.how>li{view-timeline-name:--sk-step}
+      .se .steps.how>li:not(:last-child)::after{left:5px;top:15px;bottom:-4px;width:1px;height:auto;transform-origin:top;animation-name:sk-draw-y;animation-timeline:--sk-step;animation-range:cover 25% cover 50%}
+      .se .steps.how>li:nth-child(2)::after{background:linear-gradient(180deg,var(--line-3),var(--bell));animation-range:cover 25% cover 50%}
+      .se .steps.how>li.bell::before{animation-timeline:--sk-step;animation-range:entry 100% cover 30%}
+    }
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .se .rail li::after{transition:none}
+}

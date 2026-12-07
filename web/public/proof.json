@@ -1,0 +1,44 @@
+{
+  "generated": "2026-12-03 20:06 UTC",
+  "environment": "LiteSVM with Phoenix mainnet program bytecode; local simulation, not mainnet",
+  "phoenix_program": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+  "tests": [
+    {
+      "name": "backup_stop_survives_the_handover_and_is_cancelled_after_the_close",
+      "passed": true
+    },
+    {
+      "name": "level_rule_ignores_a_dip_and_closes_when_a_period_ends_below",
+      "passed": true
+    },
+    {
+      "name": "scheduled_close_exits_at_its_time_without_a_price_reading",
+      "passed": true
+    },
+    {
+      "name": "time_rule_closes_a_long_that_is_not_in_profit_after_three_hours",
+      "passed": true
+    },
+    {
+      "name": "time_rule_leaves_a_winning_short_open",
+      "passed": true
+    }
+  ],
+  "refusals": [
+    "AlreadyRead",
+    "BadSettings",
+    "NotActive",
+    "NotOwner",
+    "NotReadingTime",
+    "RuleNotMet",
+    "StalePrice",
+    "SwapNotLocked",
+    "WrongMarket"
+  ],
+  "compute_units": {
+    "open": 40398,
+    "tidy": 10642,
+    "record": 2579,
+    "act": 59866
+  }
+}

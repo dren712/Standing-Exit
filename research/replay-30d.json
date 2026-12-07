@@ -1,0 +1,70 @@
+{
+ "bars": 2879,
+ "first": 1793646900000,
+ "last": 1796237100000,
+ "plans": [
+  {
+   "plan": "touch stop only",
+   "trades": 688,
+   "mean_pct": -0.4306,
+   "median_pct": -0.5895,
+   "worst_pct": -7.992,
+   "stdev_pct": 1.478,
+   "ended_by": {
+    "horizon": 103,
+    "touch": 585
+   }
+  },
+  {
+   "plan": "level rule",
+   "trades": 688,
+   "mean_pct": -0.5796,
+   "median_pct": -0.8706,
+   "worst_pct": -8.197,
+   "stdev_pct": 1.687,
+   "ended_by": {
+    "horizon": 139,
+    "level": 449,
+    "backup": 100
+   }
+  },
+  {
+   "plan": "time rule + touch stop",
+   "trades": 688,
+   "mean_pct": -0.3668,
+   "median_pct": -0.515,
+   "worst_pct": -5.351,
+   "stdev_pct": 1.248,
+   "ended_by": {
+    "horizon": 78,
+    "time": 131,
+    "touch": 479
+   }
+  },
+  {
+   "plan": "both rules",
+   "trades": 688,
+   "mean_pct": -0.4528,
+   "median_pct": -0.6645,
+   "worst_pct": -5.351,
+   "stdev_pct": 1.426,
+   "ended_by": {
+    "horizon": 104,
+    "time": 171,
+    "level": 347,
+    "backup": 66
+   }
+  }
+ ],
+ "level_vs_touch_when_touched": {
+  "touched": 585,
+  "level_better": 36,
+  "level_worse": 549,
+  "kept_open_to_horizon": 36,
+  "mean_diff_pct": -0.1752
+ },
+ "time_rule": {
+  "alive_at_3h": 355,
+  "closed_by_time": 131
+ }
+}

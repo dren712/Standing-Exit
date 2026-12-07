@@ -1,0 +1,16 @@
+[package]
+edition = "2021"
+name    = "standing-exit-rules-wasm"
+publish = false
+version = "0.1.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+standing-exit-rules = { path = "../rules" }
+
+[profile.release]
+opt-level = "s"
+lto       = true
+panic     = "abort"

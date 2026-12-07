@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="Standing Exit">
+  <!-- Active session bezel (left) -->
+  <path d="M9.1 3.48A9 9 0 0 0 9.1 20.52" stroke="#ECE7DA" stroke-width="1.8" stroke-linecap="butt"/>
+  <!-- Closed after-hours bezel (right) -->
+  <path d="M14.9 3.48A9 9 0 0 1 14.9 20.52" stroke="#ECE7DA" stroke-width="1.8" stroke-linecap="butt" stroke-opacity="0.34"/>
+  <!-- Inner chronometer ring (left only: position halts before the bell) -->
+  <path d="M9.1 7.28A5.4 5.4 0 0 0 9.1 16.72" stroke="#ECE7DA" stroke-width="1.15" stroke-linecap="butt" stroke-opacity="0.52"/>
+  <!-- The closing bell line -->
+  <rect x="11.1" y="2" width="1.8" height="20" rx="0.25" fill="#F0B84D"/>
+</svg>
