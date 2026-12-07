@@ -2,6 +2,8 @@
 
 Scheduled, close-only exits for Phoenix stock perps before earnings.
 
+**Live app:** [standing-exit.vercel.app](https://standing-exit.vercel.app)
+
 > Simulation only. Prices, earnings dates and leverage limits are live Phoenix data. The trades run on a
 > local copy of mainnet with play funds. Nothing is sent to mainnet and no real trade has been made.
 
