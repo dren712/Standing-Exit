@@ -5,6 +5,8 @@ Scheduled, close-only exits for Phoenix stock perps before earnings.
 > Simulation only. Prices, earnings dates and leverage limits are live Phoenix data. The trades run on a
 > local copy of mainnet with play funds. Nothing is sent to mainnet and no real trade has been made.
 
+![Standing Exit: out before the bell, while you sleep](docs/screenshots/overview.jpg)
+
 ## The problem
 
 Earnings land just after New York's 4 PM closing bell, and the price can jump past a stop-loss in one minute.
@@ -14,6 +16,8 @@ at $87.75 had no price to fill at.
 Across 91 past earnings reports on Phoenix stock perps, 35% of earnings nights moved more than the whole
 margin at the stock's top Phoenix leverage, against 3% of other nights (`scripts/earnings.py`; a night is
 3 PM to 10 AM New York, so it includes the last trading hour and the next open).
+
+![Intel fell 14.3% in one minute after its report; the stop-loss had no price to fill at](docs/screenshots/stop-loss.jpg)
 
 ## What it does
 
@@ -38,6 +42,10 @@ the app's Replay tab shows them on past prices.
   open AVGO, authorize the close, an early close is refused, a bot closes the position to 0. Without the
   local bridge the tab replays a recorded run (`web/public/fork-run.json`) and says so.
 - **Replay:** the rules on past prices for 52 stocks and SOL.
+
+| Protect | Mainnet Proof |
+|---|---|
+| ![Protect: earnings dates, past nights and the standing order](docs/screenshots/protect.jpg) | ![Mainnet Proof: early close refused, waiting for the close time](docs/screenshots/mainnet-proof.jpg) |
 
 ## What is real and what is not
 
