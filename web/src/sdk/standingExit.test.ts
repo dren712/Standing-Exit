@@ -125,6 +125,9 @@ describe("keeper calls", () => {
     const state = { ...decodePlan(planBytes({ status: 1, newsOn: 2 })) };
     expect((await closeDue(WALLET, market, state)).map((i) => i.data[0])).toEqual([2, OP.NEWS, OP.ACT]);
     expect((await closeDue(WALLET, market)).map((i) => i.data[0])).toEqual([2, OP.ACT]);
+    const withDeadline = { ...state, closeAt: 1_000 };
+    expect((await closeDue(WALLET, market, withDeadline, PROGRAM_ID, 999)).map((i) => i.data[0])).toEqual([2, OP.NEWS, OP.ACT]);
+    expect((await closeDue(WALLET, market, withDeadline, PROGRAM_ID, 1_000)).map((i) => i.data[0])).toEqual([2, OP.ACT]);
   });
   it("maps to @solana/kit account roles", () => {
     const kit = toKitInstruction(actIx(PLAN, TRADER, market));

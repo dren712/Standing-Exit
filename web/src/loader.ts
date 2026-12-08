@@ -2,12 +2,15 @@
 export type Row = "prices" | "schedule" | "gaps" | "rules" | "bridge";
 type RowState = "go" | "ok" | "bad" | "off";
 
-const MIN_MS = 700;
-const MAX_MS = 1800;
+const MIN_MS = 1700;
+const MAX_MS = 5000;
+/** Rows tick off one at a time, at least this far apart, so the check reads as a sequence. */
+const STEP_MS = 260;
 const ROWS: Row[] = ["prices", "schedule", "gaps", "rules", "bridge"];
 const settled = new Set<Row>();
 const started = performance.now();
 let finished = false;
+let nextAt = started + 300;
 let onDone: (() => void) | undefined;
 
 const still = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,20 +18,35 @@ const loader = (): HTMLElement | null => document.getElementById("loader");
 
 /** Updates one status row. "ok", "off" (optional and absent) and "bad" all count as settled: a failure never blocks the page. */
 export function setRow(row: Row, state: RowState, text: string): void {
+  if (state === "go") {
+    if (!settled.has(row)) paint(row, state, text);
+    return;
+  }
+  if (settled.has(row)) return paint(row, state, text);
+  settled.add(row);
+  const at = Math.max(performance.now(), nextAt);
+  nextAt = at + STEP_MS;
+  setTimeout(() => {
+    paint(row, state, text);
+    shown += 1;
+    const fill = document.getElementById("loaderFill");
+    if (fill) fill.style.transform = `scaleY(${shown / ROWS.length})`;
+    if (shown === ROWS.length) schedule();
+  }, at - performance.now());
+}
+
+let shown = 0;
+
+function paint(row: Row, state: RowState, text: string): void {
   const el = loader()?.querySelector<HTMLElement>(`[data-row="${row}"]`);
   if (el) {
     el.className = state;
     el.lastElementChild!.textContent = text;
   }
-  if (state === "go") return;
-  settled.add(row);
-  const fill = document.getElementById("loaderFill");
-  if (fill) fill.style.transform = `scaleY(${settled.size / ROWS.length})`;
-  if (settled.size === ROWS.length) schedule();
 }
 
 function schedule(): void {
-  const wait = Math.max(0, MIN_MS - (performance.now() - started));
+  const wait = Math.max(250, MIN_MS - (performance.now() - started));
   setTimeout(() => void exit(), wait);
 }
 

@@ -242,11 +242,17 @@ export function computeUnitLimitIx(units: number): Instruction {
   return { programId: COMPUTE_BUDGET, accounts: [], data };
 }
 
-/** What a keeper (or any wallet) sends for a due plan; the signer only pays the fee. */
-export async function closeDue(owner: Address, market: PhoenixMarket, plan?: PlanState, programId: Address = PROGRAM_ID): Promise<Instruction[]> {
+/**
+ * What a keeper (or any wallet) sends for a due plan; the signer only pays the fee.
+ * Past a News plan's deadline only the plain close is sent: the deadline closes it whatever World did.
+ */
+export async function closeDue(
+  owner: Address, market: PhoenixMarket, plan?: PlanState, programId: Address = PROGRAM_ID, nowSecs = Date.now() / 1000,
+): Promise<Instruction[]> {
   const trader = await traderAccount(owner);
   const address = await planAddress(trader, programId);
-  const news = plan?.newsMarket && plan.status === "active" ? [newsIx(address, plan.newsMarket, programId)] : [];
+  const deadlinePassed = plan?.closeAt !== undefined && plan.closeAt <= nowSecs;
+  const news = plan?.newsMarket && plan.status === "active" && !deadlinePassed ? [newsIx(address, plan.newsMarket, programId)] : [];
   return [computeUnitLimitIx(1_400_000), ...news, actIx(address, trader, market, programId)];
 }
 

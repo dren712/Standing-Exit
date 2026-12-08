@@ -158,6 +158,10 @@ def handle(p, now, clock=time.time):
     elif what == "already_closed":
         _done[p["plan"]] = "closed"
         log(p, f"{p['symbol']} already closed by another caller", True)
+    elif what == "left_open" and p["close_at"] > 0:
+        # World went the other way, but the plan's own deadline still closes it.
+        _tries[p["plan"]] = {"first": p["close_at"], "n": 0, "next": p["close_at"]}
+        log(p, f"{p['symbol']} World settled the other way; waiting for the plan's deadline", True, final=False)
     elif what == "left_open":
         _done[p["plan"]] = "left_open"
         log(p, f"{p['symbol']} left open: World settled on the other result or a split, refused on-chain", True)

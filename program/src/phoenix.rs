@@ -119,6 +119,13 @@ pub fn close_position(a: &CloseAccounts, lots: i64, bound_ticks: u64, signer: &[
     )
 }
 
+/// Phoenix's stop-loss address for one market of a trader account:
+/// `["stoploss", trader_account, asset_id]` under Phoenix's program.
+pub fn stop_loss_address(trader_account: &[u8; 32], asset_id: u64) -> [u8; 32] {
+    let phoenix = ix::constants::PHOENIX_PROGRAM_ID.to_bytes();
+    pinocchio::pubkey::find_program_address(&[b"stoploss", trader_account, &asset_id.to_le_bytes()], &phoenix).0
+}
+
 pub struct CancelStopAccounts<'a> {
     pub plan: &'a AccountInfo,
     pub phoenix: &'a AccountInfo,

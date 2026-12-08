@@ -350,6 +350,11 @@ fn tidy(program_id: &Pubkey, accounts: &[AccountInfo]) -> ProgramResult {
     if state.status != CLOSED {
         return Err(Refusal::RuleNotMet.into());
     }
+    // Only the stop in this plan's market: the plan's authority covers the whole
+    // trader account, so any other stop of the owner's must stay untouched.
+    if stop.key() != &phoenix::stop_loss_address(&state.trader_account, state.asset_id) {
+        return Err(Refusal::WrongMarket.into());
+    }
     let bump = [state.bump];
     let seeds = [Seed::from(PLAN_SEED), Seed::from(state.trader_account.as_ref()), Seed::from(&bump)];
     let cancel =

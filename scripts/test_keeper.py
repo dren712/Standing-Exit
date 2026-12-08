@@ -141,6 +141,18 @@ class HandleTest(unittest.TestCase):
         self.assertEqual(calls[0][0], "news")
         self.assertEqual(keeper._done["P"], "left_open")
 
+    def test_news_other_result_with_a_deadline_waits_for_it(self):
+        self.p = keeper.decode("P", plan_bytes(news_on=1, close_at=5000))
+        self.p["symbol"] = "SOL"
+        self.send((False, [ERR.format("0x6d")]))
+        self.assertNotIn("P", keeper._done)
+        self.assertEqual(self.send(), [])  # before the deadline: nothing sent
+        self.now = 5000
+        with mock.patch.object(keeper, "lab", return_value=(True, ["act: ok SIG", "status=3"])) as lab:
+            keeper.handle(self.p, 5000, clock=lambda: self.now)
+        self.assertEqual(lab.call_args[0][0], "act")
+        self.assertEqual(keeper._done["P"], "closed")
+
     def test_news_plan_past_its_deadline_sends_the_plain_close(self):
         self.p = keeper.decode("P", plan_bytes(news_on=1, close_at=500))
         self.p["symbol"] = "SOL"

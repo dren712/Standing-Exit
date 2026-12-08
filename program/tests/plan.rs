@@ -503,6 +503,9 @@ fn backup_stop_survives_the_handover_and_is_cancelled_after_the_close() {
     t.act();
     assert_eq!((t.status(), t.lots()), ((CLOSED, 2), 0));
     assert!(t.stop_exists(), "the close alone leaves the stop in place");
+    let mut other_market = t.tidy_ix();
+    other_market.accounts[6] = AccountMeta::new(get_stop_loss_address(&t.trader_account(), 1).unwrap(), false);
+    t.refused(other_market, "stranger", Refusal::WrongMarket);
     let before = t.ctx.svm.get_account(&t.wallet()).unwrap().lamports;
     println!("tidy CU={}", t.send(t.tidy_ix(), "stranger").expect("tidy"));
     assert!(!t.stop_exists(), "the stop must be gone");

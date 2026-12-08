@@ -236,7 +236,7 @@ await wallet.sendTransaction(tx, connection); // the user's one signature
 
 Other calls: `endPlan(wallet, programId)` hands the position back and closes the plan;
 `closeDue(owner, market, plan, programId)` builds the keeper's close (any wallet can send it; pass the plan
-from `readPlan` so a News plan gets its `NEWS` instruction); `readPlan(rpcUrl, plan, programId)` returns the
+from `readPlan` so a News plan gets its `NEWS` instruction, dropped once its deadline has passed); `readPlan(rpcUrl, plan, programId)` returns the
 plan's status, or `null` once it has ended.
 
 What an integrator needs to know:
