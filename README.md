@@ -6,6 +6,10 @@ prediction market settles on the result they chose. Nobody, including our keeper
 
 The idea underneath: **you delegate one narrow action, closing, without handing over your account.**
 
+Phoenix's permissions already scope a delegate by action, expiry and number of uses. Standing Exit adds two
+more limits: direction (close-only) and condition (only when the chain clock or a World result allows). That
+makes it a delegate any app, wallet or agent can be given, and anyone can execute.
+
 **Live app:** [standing-exit.vercel.app](https://standing-exit.vercel.app) (redeploys on every push to `main`)
 
 > **Simulation only.** Prices, earnings dates and leverage limits are live Phoenix data (when Phoenix's API
@@ -31,7 +35,7 @@ The idea underneath: **you delegate one narrow action, closing, without handing 
 
 ## The problem: asleep at the bell
 
-Earnings land just after New York's 4 PM closing bell: 5 to 6 AM in Seoul, 4 to 5 AM in Singapore. Phoenix
+Earnings land just after New York's 4 PM closing bell, while much of the world is asleep. Phoenix
 stock perps can be held at 10 to 20x through that minute, and many of the traders holding them are asleep.
 
 On Oct 29 Intel's Phoenix mark price went from $92.37 to $79.20 in one minute after its report. The first
@@ -91,6 +95,7 @@ result about 2,000 compute units, the close about 60,000 (`web/public/proof.json
 - **For apps and agents (concept):** a perps front end, a wallet or a trading agent can offer "Close before
   earnings" as a toggle that creates the same plan, using the TypeScript client below. The Overview's
   Solflare-style toggle is a static mock labelled as a concept, not a partnership.
+  An AI agent you trust only to protect you can get close rights alone, instead of full live signing.
 
 The program also keeps two earlier price rules (a 3-hour rule and a level rule) shown in the app's Replay
 view (`#replay`).
@@ -305,6 +310,17 @@ Phoenix, World and Solflare have not agreed to anything.
 
 Phoenix's `rise-public` SDK and test fixtures (Ellipsis Labs), World's on-chain markets, pinocchio,
 LiteSVM, Surfpool, Helius RPC, Solflare, lightweight-charts. Everything in this repository was written during the hackathon.
+
+## What's next
+
+- **Users:** Phoenix stock-perp traders who hold through earnings, which come every quarter. They arrive
+  through apps that add the toggle (Phoenix, wallets, agents), not through our own app.
+- **Revenue:** a small fee per close, shared with whoever sends it, so any keeper is paid to run.
+- **Path:** an audit funded by prizes or grants, then a capped mainnet beta once Phoenix allows our program
+  as position authority.
+
+**Want in?** Fund the audit, take it to mainnet with us, or plug it into your app. Reach me on
+[X @DarshanVG712](https://x.com/DarshanVG712), Telegram @DARSHAN_712 or darshangaikwad712@gmail.com.
 
 ## Hackathon submission
 

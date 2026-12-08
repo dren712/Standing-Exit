@@ -253,3 +253,12 @@ html[data-theme=light] .se .ctime-in input{color-scheme:light}
 .se .ctime-note{margin-top:8px}
 .se #timeExit .ctime{margin:18px 0 18px}
 html[data-theme=light] .se .ticket .when{background:var(--raised)}
+
+.se .closing-ask{max-width:640px;display:flex;flex-direction:column;gap:14px}
+.se .closing-ask p{margin:0;font-size:15px;line-height:1.6;color:var(--text-2)}
+.se .closing-ask b{color:var(--paper)}
+.se .closing-ask .contact{display:flex;flex-wrap:wrap;gap:10px}
+.se .closing-ask .contact a{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line-3,var(--line));border-radius:999px;color:var(--paper);font-size:14px;text-decoration:none;white-space:nowrap;transition:border-color .2s cubic-bezier(.2,.8,.2,1),color .2s cubic-bezier(.2,.8,.2,1)}
+.se .closing-ask .contact a:hover{border-color:var(--bell);color:var(--bell)}
+.se .closing-ask .contact svg{width:15px;height:15px;fill:currentColor;flex:none}
+.se .closing-ask .contact svg.ln{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}

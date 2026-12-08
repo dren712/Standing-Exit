@@ -269,7 +269,7 @@ export function stopCaseHtml(m: EarningsMinute): string {
         <span class="label">Replay: same night, three traders</span>
         <h2 class="tt">${m.symbol} fell ${(Math.abs(m.jump) * 100).toFixed(1)}% in one minute. <span>The first price after the stop was ${Math.round(past * 100)}% lower.</span></h2>
       </div>
-      <p class="lead">${day}, ${nyClock(m.jumpAt)} New York, just after its earnings report: ${num(clockIn(m.jumpAt, "Asia/Seoul"))} in Seoul,
+      <p class="lead">${day}, ${nyClock(m.jumpAt)} New York, just after its earnings report,
         ${num(clockIn(m.jumpAt))} where you are. Replaying Phoenix's prices, three traders each hold a ${num(`$${(MARGIN * LEVERAGE).toLocaleString("en-US")}`)} long
         (${LEVERAGE}x on ${num(`$${MARGIN.toLocaleString("en-US")}`)}). The mark went from ${num(usd(m.jumpFrom))} to ${num(usd(m.jumpTo))} in one minute,
         straight through a stop set ${Math.round(STOP_DISTANCE * 100)}% below at ${num(usd(stop))}.</p>
