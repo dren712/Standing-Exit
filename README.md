@@ -1,7 +1,7 @@
 # Standing Exit
 
 **Out before the bell, while you sleep.** A close-only Solana program for Phoenix stock perps. The trader
-signs once; the position closes at 3 PM New York before earnings or the weekend, or when a World
+signs once; the position closes before earnings or the weekend at a time they pick (3 PM New York by default), or when a World
 prediction market settles on the result they chose. Nobody, including our keeper, can close it early.
 
 The idea underneath: **you delegate one narrow action, closing, without handing over your account.**
@@ -35,9 +35,9 @@ Earnings land just after New York's 4 PM closing bell: 5 to 6 AM in Seoul, 4 to 
 stock perps can be held at 10 to 20x through that minute, and many of the traders holding them are asleep.
 
 On Oct 29 Intel's Phoenix mark price went from $92.37 to $79.20 in one minute after its report. The first
-price after a stop at $87.75 was 10% lower. Same $10,000 long (10x on $1,000), three outcomes: held, it is
-liquidated; with that stop, the margin is gone; with a Standing Exit at 3 PM, it closed at $91.23 and kept
-the $1,000.
+price after a stop at $87.75 was 10% lower. Replaying those prices for a $10,000 long (10x on $1,000): held,
+it is liquidated; with that stop, the margin is gone; a Standing Exit at 3 PM would have closed at $91.23 and
+kept the $1,000. Standing Exit was built after that night, so this is a replay, not a live trade.
 
 Across 91 past earnings reports on Phoenix stock perps, the typical earnings-night move was 7.0%, against
 1.7% on other nights (about 4x). At each stock's top Phoenix leverage, 35% of earnings nights moved more

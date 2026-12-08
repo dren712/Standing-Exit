@@ -175,7 +175,7 @@ function tick(list: HTMLElement, clockEl: HTMLElement, play: HTMLButtonElement |
     void showKeeper(keeperOut, closeAt).then((done) => {
       if (!done) return;
       state.keeperShown = closeAt;
-      mark(list, "keeper", "done", "Closed at bell");
+      mark(list, "keeper", "done", "Closed on time");
       keeperOut.closest("li")?.classList.add("bell");
       if (play) {
         play.disabled = false;
@@ -262,7 +262,7 @@ async function playRecording(list: HTMLElement, clockEl: HTMLElement, rec: Recor
   const k = rec.keeper.result;
   keeperOut.textContent = `${new Date(k.at * 1000).toLocaleTimeString()} · Closed by Standing Exit PDA · ${explain("act", { ok: k.ok, lines: k.lines, run: {} })} · ${k.position}`;
   keeperOut.className = "lg2 good";
-  mark(list, "keeper", "done", "Closed at bell");
+  mark(list, "keeper", "done", "Closed on time");
   keeperOut.closest("li")?.classList.add("bell");
 }
 

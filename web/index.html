@@ -88,7 +88,7 @@
             <h1 class="display"><span class="ln"><span>Out before the bell,</span></span><span class="ln"><span>while you sleep.</span></span></h1>
             <p class="lead">
               Earnings land after New York's closing bell, <b class="num c-bell" id="heroClose">4:00 PM</b> your time, and the
-              price can jump past a stop-loss in one minute. Schedule your stock perp to close an hour before, with an
+              price can jump past a stop-loss in one minute. Schedule your stock perp to close before the bell, with an
               order that can only close.
             </p>
             <div class="cta">
@@ -146,7 +146,7 @@
                 <figure class="art-fig" aria-hidden="true"><span class="pic"><img class="n" src="/art/time-night.webp" alt="" loading="lazy" decoding="async" /><img class="d" src="/art/time-day.webp" alt="" loading="lazy" decoding="async" /></span></figure>
                 <div class="k">01 · Earnings exit · time</div>
                 <h3>Out before the bell</h3>
-                <p>Closes at 3:00 PM New York on the day of a report, an hour before the bell, using Phoenix's earnings dates. Nothing has to happen for it to run.</p>
+                <p>Closes before the report at 3:00 PM New York, or a time you pick, using Phoenix's earnings dates. After you sign, you do nothing.</p>
               </div>
               <div class="way news">
                 <figure class="art-fig" aria-hidden="true"><span class="pic"><img class="n" src="/art/news-night.webp" alt="" loading="lazy" decoding="async" /><img class="d" src="/art/news-day.webp" alt="" loading="lazy" decoding="async" /></span></figure>
@@ -354,7 +354,7 @@
                 <div id="solflareOut"></div>
                 <div id="solflareSigned"></div>
               </div>
-              <p class="cap sim-note">Simulation only — nothing here places a live mainnet order. See the live local mainnet-copy close in the Mainnet copy tab.</p>
+              <p class="cap sim-note">Simulation only: nothing here places a live mainnet order. See the live local mainnet-copy close in the Mainnet copy tab.</p>
             </aside>
           </section>
         </div>
@@ -372,7 +372,7 @@
               <h1 class="h1">Scheduled close on a local copy of Solana mainnet</h1>
               <p class="lead fork-lead">
                 Runs against Phoenix's real mainnet program bytecode and live AVGO order book via Helius RPC. Step 6
-                proves early calls are rejected on-chain; Step 7 closes autonomously at the 45-second bell.
+                proves early calls are rejected on-chain; Step 7 closes on its own at the close time, 45 seconds after signing.
               </p>
               <section class="banner info" id="forkOffline" role="status" hidden>
                 <span class="ic" aria-hidden="true">i</span>
@@ -385,7 +385,7 @@
                 <span class="cap">Or click each step individually</span>
                 <p class="cap keeperline" id="keeperLine" hidden></p>
                 <div class="track" aria-hidden="true">
-                  <span class="lbl" style="left:0">authorized</span><span class="lbl c-bell" style="right:0">bell · 45s</span>
+                  <span class="lbl" style="left:0">authorized</span><span class="lbl c-bell" style="right:0">close at 45s</span>
                   <i class="fill" id="forkFill"></i><i class="b"></i>
                 </div>
               </div>
@@ -481,7 +481,7 @@
           <ol class="integ-steps" data-reveal-group>
             <li><span class="n">01</span><h3>Import the client</h3><p>No npm packages: the client plus the close-time rules it shares with this app. It builds every instruction byte for byte, and its tests pin the bytes to the program.</p></li>
             <li><span class="n">02</span><h3>Build the plan from a position</h3><p><code>startPlan</code> returns three instructions: lock Phoenix's authority swap, open the plan, and hand the plan the right to close.</p></li>
-            <li><span class="n">03</span><h3>Your user signs once</h3><p>Send it with the wallet you already use; Solflare is tested. From then on the program decides, not your servers.</p></li>
+            <li><span class="n">03</span><h3>Your user signs once</h3><p>Send it with the wallet you already use; Solflare connection and signing are tested here. From then on the program decides, not your servers.</p></li>
           </ol>
 
           <section class="integ-code">

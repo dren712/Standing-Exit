@@ -266,11 +266,11 @@ export function stopCaseHtml(m: EarningsMinute): string {
   const held = marginLeft(m, m.jumpTo);
   return `<div class="stopcase-hd">
       <div>
-        <span class="label">Same night, three traders</span>
+        <span class="label">Replay: same night, three traders</span>
         <h2 class="tt">${m.symbol} fell ${(Math.abs(m.jump) * 100).toFixed(1)}% in one minute. <span>The first price after the stop was ${Math.round(past * 100)}% lower.</span></h2>
       </div>
       <p class="lead">${day}, ${nyClock(m.jumpAt)} New York, just after its earnings report: ${num(clockIn(m.jumpAt, "Asia/Seoul"))} in Seoul,
-        ${num(clockIn(m.jumpAt))} where you are. Three traders each hold a ${num(`$${(MARGIN * LEVERAGE).toLocaleString("en-US")}`)} long
+        ${num(clockIn(m.jumpAt))} where you are. Replaying Phoenix's prices, three traders each hold a ${num(`$${(MARGIN * LEVERAGE).toLocaleString("en-US")}`)} long
         (${LEVERAGE}x on ${num(`$${MARGIN.toLocaleString("en-US")}`)}). The mark went from ${num(usd(m.jumpFrom))} to ${num(usd(m.jumpTo))} in one minute,
         straight through a stop set ${Math.round(STOP_DISTANCE * 100)}% below at ${num(usd(stop))}.</p>
     </div>
@@ -280,10 +280,10 @@ export function stopCaseHtml(m: EarningsMinute): string {
       <ul class="cmp three">
         <li class="bad"><span class="cap">Held through the report</span><b class="num c-fall">${held ? usd(held) : "Liquidated"}</b><span class="small">asleep, no exit set</span></li>
         <li class="bad"><span class="cap">Stop-loss at ${usd(stop)}</span><b class="num c-fall">${held ? usd(held) : "Margin gone"}</b><span class="small">first price after the jump: ${usd(m.jumpTo)}</span></li>
-        <li class="good"><span class="cap">Standing Exit at 3:00 PM</span><b class="num c-bell">$${MARGIN.toLocaleString("en-US")} kept</b><span class="small">closed at ${usd(m.exitPrice)}, an hour before the bell, asleep</span></li>
+        <li class="good"><span class="cap">Standing Exit at 3:00 PM</span><b class="num c-bell">$${MARGIN.toLocaleString("en-US")} kept</b><span class="small">would have closed at ${usd(m.exitPrice)}, an hour before the bell</span></li>
       </ul>
     </div>
-    <p class="cap stopcase-note">Phoenix 1-minute mark prices; each position measured from the 3:00 PM mark, fees and funding left out. A standing exit also gives up the gain when a report goes well.</p>`;
+    <p class="cap stopcase-note">A replay on Phoenix 1-minute mark prices, not a live trade; each position measured from the 3:00 PM mark, fees and funding left out. A standing exit also gives up the gain when a report goes well.</p>`;
 }
 
 export function heroStatsHtml(m: MarketStats, e?: EarningsNights, minute?: EarningsMinute): string {
