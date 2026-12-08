@@ -167,7 +167,12 @@ impl Test {
                 }
                 Ok(meta.compute_units_consumed)
             }
-            Err(e) => Err(format!("{:?}", e.err)),
+            Err(e) => {
+                if std::env::var("LOGS").is_ok() {
+                    println!("{}", e.meta.logs.join("\n"));
+                }
+                Err(format!("{:?}", e.err))
+            }
         }
     }
 
@@ -437,6 +442,40 @@ fn scheduled_close_exits_at_its_time_without_a_price_reading() {
     assert_eq!(t.lots(), 0);
 }
 
+/// A stand-in for Phoenix (tests/attacker) that replays the plan's signature
+/// into the real Phoenix program with an order that is not reduce-only.
+const ATTACKER: Pubkey = Pubkey::new_from_array([7; 32]);
+
+#[test]
+fn act_and_tidy_refuse_a_program_that_is_not_phoenix() {
+    let so = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/attacker/target/deploy/standing_exit_attacker.so");
+    assert!(so.exists(), "run cargo build-sbf in program/tests/attacker first");
+    let mut t = Test::new(Side::Bid);
+    t.ctx.load_program_from_path(&ATTACKER, &so);
+    t.close_at_secs = 600;
+    t.open_plan(0, 0.0);
+    t.at(600, 99_900.0);
+    // Same accounts as a real close, but the "Phoenix" account is the stand-in,
+    // the real Phoenix program sits in the log slot and the log authority rides
+    // along as one more trader-buffer account.
+    let mut ix = t.act_ix(&t.market.clone());
+    ix.accounts[1] = AccountMeta::new_readonly(ATTACKER, false);
+    ix.accounts[2] = AccountMeta::new_readonly(*PHOENIX_PROGRAM_ID, false);
+    ix.accounts.push(AccountMeta::new(*PHOENIX_LOG_AUTHORITY, false));
+    ix.data[2] += 1;
+    match t.send(ix, "stranger") {
+        Ok(_) => panic!("plan signature replayed: position went from {LOTS} to {} lots", t.lots()),
+        Err(e) => assert!(e.contains(&format!("Custom({})", Refusal::NotPhoenix as u32)), "got {e}"),
+    }
+    println!("refused: NotPhoenix");
+    assert_eq!(t.lots(), LOTS as i64);
+    let mut ix = t.tidy_ix();
+    ix.accounts[1] = AccountMeta::new_readonly(ATTACKER, false);
+    t.act();
+    assert_eq!((t.status(), t.lots()), ((CLOSED, 3), 0));
+    t.refused(ix, "stranger", Refusal::NotPhoenix);
+}
+
 #[test]
 fn backup_stop_survives_the_handover_and_is_cancelled_after_the_close() {
     let mut t = Test::new(Side::Bid);
@@ -470,4 +509,115 @@ fn backup_stop_survives_the_handover_and_is_cancelled_after_the_close() {
     let refund = t.ctx.svm.get_account(&t.wallet()).unwrap().lamports - before;
     println!("stop rent returned to the owner: {refund} lamports");
     assert!(refund > 0);
+}
+
+mod news {
+    use super::*;
+    use solana_account::Account;
+
+    const WORLD: &str = "prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM";
+    const WORLD_AUTHORITY: &str = "DDucv2DeUsTsg1rfAcWAnUSUVpqfdHEzxX66ARB2JYVg";
+
+    /// A World market account laid out as World documents it. `settled`: YES redemption in bps.
+    fn put_market(t: &mut Test, at: Pubkey, owner: &str, settled: Option<u16>) {
+        let mut data = vec![0u8; 320];
+        data[..8].copy_from_slice(&[219, 190, 213, 55, 0, 227, 198, 154]);
+        data[8..40].copy_from_slice(parse_pubkey(WORLD_AUTHORITY).unwrap().as_ref());
+        data[224..226].copy_from_slice(&1u16.to_le_bytes());
+        if let Some(bps) = settled {
+            data[176..184].copy_from_slice(&123_456u64.to_le_bytes());
+            data[184..186].copy_from_slice(&bps.to_le_bytes());
+        }
+        let account = Account { lamports: 3_000_000, data, owner: parse_pubkey(owner).unwrap(), executable: false, rent_epoch: 0 };
+        t.ctx.svm.set_account(at, account).unwrap();
+    }
+
+    fn open_news_ix(t: &Test, market: Pubkey, want: u8) -> Instruction {
+        let mut ix = t.open_ix(t.wallet(), 0, 0.0);
+        ix.data[1..5].copy_from_slice(&60u32.to_le_bytes());
+        ix.data.extend_from_slice(market.as_ref());
+        ix.data.push(want);
+        ix.accounts.push(AccountMeta::new_readonly(market, false));
+        ix
+    }
+
+    fn news_ix(t: &Test, market: Pubkey) -> Instruction {
+        let accounts = vec![AccountMeta::new(t.plan, false), AccountMeta::new_readonly(market, false)];
+        Instruction { program_id: t.program_id, accounts, data: vec![standing_exit::NEWS] }
+    }
+
+    fn open_news(t: &mut Test, market: Pubkey, want: u8) {
+        let owner = t.actor.seed.clone();
+        let ixs = vec![t.swap_ix(false), open_news_ix(t, market, want), t.delegate_ix(t.plan)];
+        t.ctx.send_instructions(ixs, &owner, "open-news-plan");
+    }
+
+    #[test]
+    fn news_plan_with_a_deadline_closes_even_if_the_world_account_is_gone() {
+        let mut t = Test::new(Side::Bid);
+        let market = Pubkey::new_unique();
+        put_market(&mut t, market, WORLD, None);
+        t.close_at_secs = 600;
+        open_news(&mut t, market, 1);
+        t.at(300, 99_900.0);
+        t.refused(t.act_ix(&t.market.clone()), "stranger", Refusal::RuleNotMet);
+        // World closes the market account before the result is read.
+        t.ctx.svm.set_account(market, Account::default()).unwrap();
+        t.refused(news_ix(&t, market), "stranger", Refusal::NotWorld);
+        t.at(600, 99_900.0);
+        t.act();
+        assert_eq!((t.status(), t.lots()), ((CLOSED, 3), 0));
+    }
+
+    #[test]
+    fn news_exit_closes_once_the_world_market_settles_on_the_chosen_result() {
+        let mut t = Test::new(Side::Bid);
+        let owner = t.actor.seed.clone();
+        let (market, fake, other) = (Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique());
+        t.send(t.swap_ix(false), &owner).expect("lock swap");
+
+        // Only a market of World's own program can be used, and only before it settles.
+        put_market(&mut t, fake, "11111111111111111111111111111111", None);
+        t.refused(open_news_ix(&t, fake, 2), &owner, Refusal::NotWorld);
+        put_market(&mut t, market, WORLD, Some(0));
+        t.refused(open_news_ix(&t, market, 2), &owner, Refusal::BadSettings);
+        // Nor one already settled to a split result, which could never close it.
+        put_market(&mut t, market, WORLD, Some(5_000));
+        t.refused(open_news_ix(&t, market, 2), &owner, Refusal::BadSettings);
+
+        put_market(&mut t, market, WORLD, None);
+        open_news(&mut t, market, 2);
+        assert_eq!(t.status(), (ACTIVE, 0));
+
+        // Open market: nobody can close it yet.
+        t.refused(news_ix(&t, market), "stranger", Refusal::RuleNotMet);
+        t.refused(t.act_ix(&t.market.clone()), "stranger", Refusal::RuleNotMet);
+        put_market(&mut t, other, WORLD, Some(0));
+        t.refused(news_ix(&t, other), "stranger", Refusal::WrongMarket);
+
+        // A voided event (split payout) is not the chosen result.
+        put_market(&mut t, market, WORLD, Some(5_000));
+        t.refused(news_ix(&t, market), "stranger", Refusal::RuleNotMet);
+
+        // Settles NO, the result the owner chose: any wallet can close.
+        put_market(&mut t, market, WORLD, Some(0));
+        println!("news CU={}", t.send(news_ix(&t, market), "stranger").expect("news"));
+        assert_eq!(t.status(), (TRIGGERED, 4));
+        println!("act CU={}", t.act());
+        assert_eq!(t.status(), (CLOSED, 4));
+        assert_eq!(t.lots(), 0);
+    }
+
+    #[test]
+    fn news_exit_leaves_the_position_open_on_the_other_result() {
+        let mut t = Test::new(Side::Bid);
+        let market = Pubkey::new_unique();
+        put_market(&mut t, market, WORLD, None);
+        open_news(&mut t, market, 1);
+        put_market(&mut t, market, WORLD, Some(0));
+        t.refused(news_ix(&t, market), "stranger", Refusal::RuleNotMet);
+        t.refused(t.act_ix(&t.market.clone()), "stranger", Refusal::RuleNotMet);
+        assert_eq!(t.status(), (ACTIVE, 0));
+        assert_eq!(t.lots(), LOTS as i64);
+    }
 }

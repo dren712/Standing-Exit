@@ -1,7 +1,9 @@
 /** Working name; change it here only. */
 export const NAME = "Standing Exit";
+/** The fork bridge only exists on a developer machine; the hosted page never calls it. */
+export const LOCAL_BRIDGE = ["localhost", "127.0.0.1"].includes(globalThis.location?.hostname ?? "");
 /** Market the replay opens on; it then follows the stock chosen in Protect. */
-export const DEFAULT_SYMBOL = "AVGO";
+export const DEFAULT_SYMBOL = "ORCL";
 export const PERIOD_SECS = 900;
 export const CANDLES_URL = "https://perp-api.phoenix.trade/v1/candles_v2";
 /** Taker fee per side used in every estimate on this page. */

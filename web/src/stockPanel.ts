@@ -1,6 +1,6 @@
 import { setRow } from "./loader";
-import { calendarHtml, closeLine, countdown, type EarningsMinute, type EarningsNights, type Event, heroStatsHtml, logoHtml, nightsHtml, stockHeadHtml, stopCaseHtml } from "./stockView";
-import { etToUnix, fetchGaps, fetchStocks, marketStats, type Gaps, type Stock } from "./stocks";
+import { calendarHtml, closeLine, countdown, type EarningsMinute, type EarningsNights, type Event, heroStatsHtml, logoHtml, nightsHtml, soonHtml, stockHeadHtml, stopCaseHtml } from "./stockView";
+import { etToUnix, fetchGaps, fetchStocks, marketStats, stocksSource, type Gaps, type Stock } from "./stocks";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -38,6 +38,7 @@ const banner = (kind: "err" | "info", text: string, action: string): string =>
     <span class="gr">${text}</span><button type="button" class="lnk" data-retry>${action}</button></div>`;
 
 interface Data {
+  earnings?: EarningsNights;
   stocks: Stock[];
   gaps: Gaps;
   gapsFailed: boolean;
@@ -45,7 +46,11 @@ interface Data {
 
 async function loadData(): Promise<Data | undefined> {
   const [stocks, gaps] = await Promise.allSettled([fetchStocks(), fetchGaps()]);
-  setRow("schedule", stocks.status === "fulfilled" ? "ok" : "bad", stocks.status === "fulfilled" ? "ready" : "failed · retrying in app");
+  setRow("schedule", stocks.status === "fulfilled" ? "ok" : "bad", stocks.status === "fulfilled" ? (stocksSource.live ? "ready" : "saved copy") : "failed · retrying in app");
+  if (stocks.status === "fulfilled" && !stocksSource.live) {
+    const saved = new Date(stocksSource.saved).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    $("stocksSource").textContent = `${stocks.value.length} markets · Phoenix busy, dates saved ${saved}`;
+  }
   const g = gaps.status === "fulfilled" ? gaps.value : undefined;
   setRow("gaps", g ? "ok" : "bad", g ? "ready" : "failed · retrying in app");
   if (stocks.status !== "fulfilled") return undefined;
@@ -53,7 +58,7 @@ async function loadData(): Promise<Data | undefined> {
   return { stocks: stocks.value, gaps: g ?? { generated: "", bySymbol: new Map() }, gapsFailed: !g };
 }
 
-async function renderHero(gaps: Gaps): Promise<void> {
+async function renderHero(gaps: Gaps, data?: Data): Promise<void> {
   const closeLocal = new Date(etToUnix(new Date().toISOString().slice(0, 10), 16) * 1000);
   $("heroClose").textContent = closeLocal.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const market = marketStats(gaps);
@@ -62,6 +67,11 @@ async function renderHero(gaps: Gaps): Promise<void> {
       .then((r) => (r.ok ? (r.json() as Promise<T>) : undefined))
       .catch(() => undefined);
   const [earningsNights, minute] = await Promise.all([load<EarningsNights>("earnings_nights.json"), load<EarningsMinute>("earnings_minute.json")]);
+  if (data && earningsNights && !data.earnings) {
+    data.earnings = earningsNights;
+    lastKey = "";
+    $<HTMLSelectElement>("stock").dispatchEvent(new Event("change"));
+  }
   if (minute) {
     $("stopCase").innerHTML = stopCaseHtml(minute);
     $("stopCase").hidden = false;
@@ -130,11 +140,12 @@ async function start(defaultSymbol: string): Promise<void> {
   const select = $<HTMLSelectElement>("stock");
   select.innerHTML = stocks.map((s) => `<option value="${s.symbol}">${s.symbol} · ${s.name}</option>`).join("");
   select.value = stocks.some((s) => s.symbol === defaultSymbol) ? defaultSymbol : stocks[0].symbol;
-  void renderHero(data.gaps);
   const view: View = { event: "earnings", leverage: 10, symbol: "" };
   const render = () => renderProtect(data, select, view);
   wireProtect(select, view, render, data);
   render();
+  void renderHero(data.gaps, data);
+  $("soonStrip").innerHTML = soonHtml(stocks, Date.now() / 1000);
   wireStrip();
   setInterval(render, 30_000);
   document.dispatchEvent(new CustomEvent("stocksready", { detail: stocks }));
@@ -149,7 +160,7 @@ interface View {
 function renderNights(data: Data, stock: Stock, leverage: number): void {
   const el = $("nights");
   if (!data.gapsFailed) {
-    el.innerHTML = nightsHtml(stock, data.gaps, leverage);
+    el.innerHTML = nightsHtml(stock, data.gaps, leverage, data.earnings);
     return;
   }
   el.innerHTML = banner("err", `Overnight history for ${stock.symbol} didn't load.`, "Retry");
@@ -158,7 +169,7 @@ function renderNights(data: Data, stock: Stock, leverage: number): void {
     if (!gaps) return;
     data.gaps = gaps;
     data.gapsFailed = false;
-    void renderHero(gaps);
+    void renderHero(gaps, data);
     $<HTMLSelectElement>("stock").dispatchEvent(new Event("change"));
   };
 }
@@ -220,8 +231,8 @@ function wireProtect(select: HTMLSelectElement, view: View, render: () => void, 
       render();
     };
   }
-  $("calendarStrip").onclick = (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-sym]");
+  $("calendarStrip").onclick = $("soonStrip").onclick = (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLElement>("[data-sym]");
     if (!btn?.dataset.sym || !data.stocks.some((s) => s.symbol === btn.dataset.sym)) return;
     select.value = btn.dataset.sym;
     setEvent("earnings");

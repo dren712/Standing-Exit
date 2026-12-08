@@ -1,0 +1,76 @@
+{
+ "stage": "done",
+ "started": 1796663938,
+ "events": [
+  {
+   "at": 1796663938,
+   "ok": true,
+   "text": "Looking up World's next 'SOL Up or Down' 5-minute market on mainnet"
+  },
+  {
+   "at": 1796663938,
+   "ok": true,
+   "text": "World market 5h5Ask... copied from mainnet into the local copy: not settled yet"
+  },
+  {
+   "at": 1796663940,
+   "ok": true,
+   "text": "Trader A: long SOL, News exit set to close if the window settles NO (SOL down)"
+  },
+  {
+   "at": 1796663942,
+   "ok": true,
+   "text": "Trader B: short SOL, News exit set to close if the window settles YES (SOL up)"
+  },
+  {
+   "at": 1796663942,
+   "ok": true,
+   "text": "Stranger tries Trader A's News exit early: refused on-chain, the market has not settled"
+  },
+  {
+   "at": 1796663942,
+   "ok": true,
+   "text": "Stranger tries Trader B's News exit early: refused on-chain, the market has not settled"
+  },
+  {
+   "at": 1796664303,
+   "ok": true,
+   "text": "World settled the market on mainnet: NO (SOL down). Settled account copied into the local copy"
+  },
+  {
+   "at": 1796664303,
+   "ok": true,
+   "text": "Keeper bot: Trader A (long) closed by the News exit, tx 4VTE9z92YJtv... \u00b7 SOL base lots: 0"
+  },
+  {
+   "at": 1796664303,
+   "ok": true,
+   "text": "Keeper bot: Trader B (short) refused on-chain, not the result they chose; position stays open \u00b7 SOL base lots: -300"
+  }
+ ],
+ "market": "5h5AskJR3qb2Cbza8SQ3xpaP1jnjKn8sZJNdkrqQCPfx",
+ "opens_ms": 1796664000000,
+ "closes_ms": 1796664300000,
+ "yes_bps": 0,
+ "traders": [
+  {
+   "name": "long",
+   "side": "buy",
+   "want": "no",
+   "pubkey": "HS92RKSecFSv53rC6vLosARKRW7tFoCnpSjksuQow2SX",
+   "position": "SOL base lots: 300",
+   "closed": true,
+   "position_after": "SOL base lots: 0"
+  },
+  {
+   "name": "short",
+   "side": "sell",
+   "want": "yes",
+   "pubkey": "49LXcyurnsfZ9sqyAFacmXvjR2bjLwEBNRPt6mmMeFDS",
+   "position": "SOL base lots: -300",
+   "closed": false,
+   "position_after": "SOL base lots: -300"
+  }
+ ],
+ "settle_tx": "25ZK1Fje6kdvvjnvnqbVx5BrPnVU8LTdLbqAem4kmxBnEocchbkoAEezpJ2fKo3EWyEhuqEn13TzEuZ93aJ9mG8W"
+}

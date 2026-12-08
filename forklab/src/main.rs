@@ -122,7 +122,7 @@ impl Lab {
         pk(&self.meta.keys().perp_asset_map)
     }
 
-    fn open_plan_ixs(&self, symbol: &str, period: u32, time_periods: u32, level_ticks: u64, close_at: i64) -> Vec<Instruction> {
+    fn open_plan_ixs(&self, symbol: &str, period: u32, time_periods: u32, level_ticks: u64, close_at: i64, news: Option<(Pubkey, u8)>) -> Vec<Instruction> {
         use phoenix_rise::ix::delegate_trader::{DelegateTraderParams, create_delegate_trader_ix};
         use phoenix_rise::ix::update_trader_preference_bits::{
             TraderPreferenceToggleTarget, UpdateTraderPreferenceBitsParams, create_update_trader_preference_bits_ix,
@@ -139,18 +139,20 @@ impl Lab {
         data.extend_from_slice(&time_periods.to_le_bytes());
         data.extend_from_slice(&level_ticks.to_le_bytes());
         data.extend_from_slice(&close_at.to_le_bytes());
-        let open = Instruction {
-            program_id: self.program(),
-            accounts: vec![
-                AccountMeta::new(self.kp.pubkey(), true),
-                AccountMeta::new(self.plan(), false),
-                AccountMeta::new_readonly(self.trader_account(), false),
-                AccountMeta::new_readonly(self.asset_map(), false),
-                AccountMeta::new_readonly(pk(&m.market_pubkey), false),
-                AccountMeta::new_readonly(Pubkey::default(), false),
-            ],
-            data,
-        };
+        let mut accounts = vec![
+            AccountMeta::new(self.kp.pubkey(), true),
+            AccountMeta::new(self.plan(), false),
+            AccountMeta::new_readonly(self.trader_account(), false),
+            AccountMeta::new_readonly(self.asset_map(), false),
+            AccountMeta::new_readonly(pk(&m.market_pubkey), false),
+            AccountMeta::new_readonly(Pubkey::default(), false),
+        ];
+        if let Some((market, want)) = news {
+            data.extend_from_slice(market.as_ref());
+            data.push(want);
+            accounts.push(AccountMeta::new_readonly(market, false));
+        }
+        let open = Instruction { program_id: self.program(), accounts, data };
         let delegate = DelegateTraderParams::builder()
             .trader_wallet(self.kp.pubkey())
             .trader_account(self.trader_account())
@@ -167,6 +169,12 @@ impl Lab {
     fn record_ix(&self) -> Instruction {
         let accounts = vec![AccountMeta::new(self.plan(), false), AccountMeta::new_readonly(self.asset_map(), false)];
         Instruction { program_id: self.program(), accounts, data: vec![1] }
+    }
+
+    /// Anyone: marks the plan triggered if its World market has settled on the chosen result.
+    fn news_ix(&self, market: Pubkey) -> Instruction {
+        let accounts = vec![AccountMeta::new(self.plan(), false), AccountMeta::new_readonly(market, false)];
+        Instruction { program_id: self.program(), accounts, data: vec![5] }
     }
 
     fn act_ix(&self, symbol: &str) -> Instruction {
@@ -193,9 +201,10 @@ impl Lab {
         let d = self.rpc.get_account_data(&self.plan()).await?;
         let u = |o: usize| u64::from_le_bytes(d[o..o + 8].try_into().unwrap());
         Ok(format!(
-            "entry={} level={} start={} period_secs={} buckets=[{}, {}, {}] reading_period={} status={} reason={} close_at={}",
+            "entry={} level={} start={} period_secs={} buckets=[{}, {}, {}] reading_period={} status={} reason={} close_at={} news_on={}",
             u(96), u(104), u(112) as i64, u(120) as i64, u(136), u(144), u(152), u(160) as u32, d[168], d[171],
-            if d.len() >= 200 { u(192) as i64 } else { 0 }
+            if d.len() >= 200 { u(192) as i64 } else { 0 },
+            if d.len() >= 232 { d[174] } else { 0 }
         ))
     }
 }
@@ -236,9 +245,19 @@ async fn main() -> R<()> {
         }
         Some("plan") => {
             let close_at = args.get(5).map_or(Ok(0), |a| a.parse())?;
-            let ixs = lab.open_plan_ixs(&args[1], args[2].parse()?, args[3].parse()?, args[4].parse()?, close_at);
+            let ixs = lab.open_plan_ixs(&args[1], args[2].parse()?, args[3].parse()?, args[4].parse()?, close_at, None);
             lab.send(ixs, "open plan").await?;
             println!("plan {}: {}", lab.plan(), lab.status().await?);
+        }
+        Some("newsplan") => {
+            let want = if args[3] == "yes" { 1 } else { 2 };
+            let ixs = lab.open_plan_ixs(&args[1], 60, 0, 0, 0, Some((pk(&args[2]), want)));
+            lab.send(ixs, "open news plan").await?;
+            println!("plan {}: {}", lab.plan(), lab.status().await?);
+        }
+        Some("news") => {
+            lab.send(vec![lab.news_ix(pk(&args[2])), lab.act_ix(&args[1])], "news exit").await?;
+            println!("{}", lab.status().await?);
         }
         Some("record") => {
             lab.send(vec![lab.record_ix()], "record").await?;

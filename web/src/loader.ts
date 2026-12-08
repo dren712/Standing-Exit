@@ -3,7 +3,7 @@ export type Row = "prices" | "schedule" | "gaps" | "rules" | "bridge";
 type RowState = "go" | "ok" | "bad" | "off";
 
 const MIN_MS = 700;
-const MAX_MS = 4000;
+const MAX_MS = 1800;
 const ROWS: Row[] = ["prices", "schedule", "gaps", "rules", "bridge"];
 const settled = new Set<Row>();
 const started = performance.now();

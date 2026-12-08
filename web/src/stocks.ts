@@ -29,15 +29,42 @@ export interface Gaps {
   bySymbol: Map<string, Night[]>;
 }
 
-export async function fetchStocks(): Promise<Stock[]> {
-  const res = await fetch(`${API}/v1/exchange/snapshot`);
-  if (!res.ok) throw new Error(`Phoenix market list failed (${res.status})`);
-  const body = (await res.json()) as {
-    markets: { symbol: string; leverageTiers?: { maxLeverage: number }[]; metadata?: { assetClass?: string; name?: string; earningsDatesV2?: Earnings[] } }[];
-  };
+type SnapshotBody = {
+  markets: { symbol: string; leverageTiers?: { maxLeverage: number }[]; metadata?: { assetClass?: string; name?: string; earningsDatesV2?: Earnings[] } }[];
+};
+
+export function parseStocks(body: SnapshotBody): Stock[] {
   return body.markets
     .filter((m) => m.metadata?.assetClass === "equities")
     .map((m) => ({ symbol: m.symbol, name: m.metadata?.name ?? m.symbol, earnings: m.metadata?.earningsDatesV2 ?? [], maxLeverage: m.leverageTiers?.[0]?.maxLeverage ?? 10 }));
+}
+
+/** Where the stock list came from: Phoenix live, or the copy saved by scripts/markets.py when Phoenix is busy. */
+export const stocksSource = { live: true, saved: "" };
+
+async function live(): Promise<Stock[]> {
+  const res = await fetch(`${API}/v1/exchange/snapshot`);
+  if (!res.ok) throw new Error(`Phoenix market list failed (${res.status})`);
+  return parseStocks((await res.json()) as SnapshotBody);
+}
+
+/** Phoenix's public API answers 429 to bursts: try twice, then use the saved copy so the page still works. */
+export async function fetchStocks(): Promise<Stock[]> {
+  for (const wait of [0, 1200]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      const stocks = await live();
+      Object.assign(stocksSource, { live: true, saved: "" });
+      return stocks;
+    } catch {
+      /* fall through to the next try, then the saved copy */
+    }
+  }
+  const res = await fetch("markets.json");
+  if (!res.ok) throw new Error("Phoenix market list unavailable");
+  const body = (await res.json()) as SnapshotBody & { saved: string };
+  Object.assign(stocksSource, { live: false, saved: body.saved });
+  return parseStocks(body);
 }
 
 export async function fetchGaps(): Promise<Gaps> {
@@ -72,34 +99,53 @@ function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** The last weekday strictly before `date`. */
+/** US market holidays (no cash session) and early-close days (cash closes 1:00 PM ET), from the NYSE calendar. */
+const HOLIDAYS = new Set([
+  "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07",
+  "2026-11-26", "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
+  "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
+]);
+const EARLY_CLOSE = new Set(["2026-11-27", "2026-12-24", "2027-11-26"]);
+
+export const isTradingDay = (date: string): boolean => weekday(date) !== 0 && weekday(date) !== 6 && !HOLIDAYS.has(date);
+
+/** The plan's close hour on a day: 3 PM ET, or noon on a day the cash market shuts at 1 PM. */
+export const closeHourOn = (date: string): number => (EARLY_CLOSE.has(date) ? 12 : CLOSE_HOUR_ET);
+
+/** The last trading day strictly before `date` (skips weekends and US market holidays). */
 export function previousWeekday(date: string): string {
   let d = addDays(date, -1);
-  while (weekday(d) === 0 || weekday(d) === 6) d = addDays(d, -1);
+  while (!isTradingDay(d)) d = addDays(d, -1);
   return d;
 }
+
+const onOrBefore = (date: string): string => (isTradingDay(date) ? date : previousWeekday(date));
 
 /**
  * When a "close before the report" plan closes: 15:00 ET on the last cash session before it.
  * A report with no known time is treated as before the open, so the close can never land after it.
  */
 export function closeBeforeEarnings(e: Earnings): number {
-  const day = e.time === "amc" ? e.date : previousWeekday(e.date);
-  return etToUnix(day, CLOSE_HOUR_ET);
+  const day = e.time === "amc" ? onOrBefore(e.date) : previousWeekday(e.date);
+  return etToUnix(day, closeHourOn(day));
 }
 
-/** When a "close before the weekend" plan closes: 15:00 ET on the coming Friday. */
+/** When a "close before the weekend" plan closes: 15:00 ET on the last trading day of this week (Friday unless it is a holiday). */
 export function closeBeforeWeekend(nowSecs: number): number {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: ET }).format(new Date(nowSecs * 1000));
   let d = today;
   while (weekday(d) !== 5) d = addDays(d, 1);
-  const at = etToUnix(d, CLOSE_HOUR_ET);
-  return at > nowSecs ? at : etToUnix(addDays(d, 7), CLOSE_HOUR_ET);
+  const lastDay = (fri: string) => onOrBefore(fri);
+  const first = lastDay(d);
+  const at = etToUnix(first, closeHourOn(first));
+  if (at > nowSecs) return at;
+  const next = lastDay(addDays(d, 7));
+  return etToUnix(next, closeHourOn(next));
 }
 
-/** The next earnings report still ahead of a 15:00 ET close, if Phoenix lists one. */
+/** The next earnings report still ahead of a 15:00 ET close, if Phoenix lists one (in any order). */
 export function nextEarnings(stock: Stock, nowSecs: number): Earnings | undefined {
-  return stock.earnings.find((e) => closeBeforeEarnings(e) > nowSecs);
+  return [...stock.earnings].sort((a, b) => a.date.localeCompare(b.date)).find((e) => closeBeforeEarnings(e) > nowSecs);
 }
 
 export interface NightStats {

@@ -3,6 +3,8 @@ import type { Line, Mark } from "./chart";
 import { BACKUP_GAP, DEFAULT_SYMBOL, NAME, PERIOD_SECS, TIME_PERIODS } from "./config";
 import { clock, usd } from "./format";
 import { mountForkPanel } from "./forkPanel";
+import { mountNewsExit } from "./newsExit";
+import { mountNewsPanel } from "./newsPanel";
 import { mountLoader, setRow } from "./loader";
 import { mountMotion, rollText } from "./motion";
 import { mountPicker, showMarket } from "./picker";
@@ -18,6 +20,8 @@ import { simulate } from "./sim";
 import type { PlanSpec } from "./sim";
 import { mountSample, mountSolflarePanel } from "./solflarePanel";
 import { mountStockPanel } from "./stockPanel";
+import { mountTheme } from "./theme";
+import { mountArtFlow } from "./artFlow";
 import { loadPlans, savePlans } from "./store";
 import { feeLine, happenLines, outcomeLine, plansHtml, replayTable } from "./views";
 
@@ -270,6 +274,9 @@ function renderReplay(): void {
   $("replayMeta").textContent = `${clock(state.bars[0].time)} to ${clock(state.bars[state.bars.length - 1].time)}`;
 }
 
+/** Prices are only read while Replay is open: the other views never use them, and Phoenix's API rate-limits bursts. */
+const replayOpen = (): boolean => document.querySelector("main")?.getAttribute("data-active-view") === "replay";
+
 async function setMarket(symbol: string): Promise<void> {
   state.symbol = symbol;
   state.picked = null;
@@ -278,6 +285,7 @@ async function setMarket(symbol: string): Promise<void> {
   $<HTMLSelectElement>("replayMarket").value = symbol;
   showMarket(symbol);
   for (const el of document.querySelectorAll("[data-replay-symbol]")) el.textContent = `${symbol}-PERP`;
+  if (!replayOpen()) return;
   await refresh();
   renderReplay();
 }
@@ -321,6 +329,8 @@ async function main(): Promise<void> {
   mountMotion();
   wireWalletChip(go);
   document.addEventListener("stocksready", (e) => wireMarkets((e as CustomEvent<Stock[]>).detail), { once: true });
+  mountTheme();
+  mountArtFlow();
   void mountStockPanel(DEFAULT_SYMBOL);
   mountSolflarePanel(
     $("solflareConnect") as HTMLButtonElement,
@@ -330,14 +340,22 @@ async function main(): Promise<void> {
   );
   mountSample($("sampleBtn") as HTMLButtonElement, $("sampleOut"));
   void mountForkPanel($("forkCard"), $("forkSteps"), $("forkClock"));
+  void mountNewsPanel();
+  mountNewsExit();
   void renderProof($("proofCard"), $("proofIntro"), $("proof"));
   setRow("rules", "go", "loading");
   const rules = await loadRules(fetch("/rules.wasm")).then(() => true, () => false);
   setRow("rules", rules ? "ok" : "bad", rules ? "ready" : "failed");
   if (!rules) return showFailure(state.symbol);
-  await refresh();
-  renderReplay();
-  setInterval(() => void refresh(), 20_000);
+  const openReplay = async (): Promise<void> => {
+    if (!replayOpen() || feed.loaded === state.symbol) return;
+    await refresh();
+    renderReplay();
+  };
+  document.addEventListener("viewchange", () => void openReplay());
+  if (replayOpen()) await openReplay();
+  else setRow("prices", "off", "on Replay");
+  setInterval(() => replayOpen() && void refresh(), 20_000);
   setInterval(render, 30_000);
 }
 

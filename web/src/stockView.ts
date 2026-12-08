@@ -103,7 +103,7 @@ export function nightChartSvg(nights: Night[], margin: number): string {
       const hit = Math.abs(n.move) >= margin;
       const top = Math.min(y(n.move), mid);
       const h = Math.max(1.5, Math.abs(y(n.move) - mid));
-      const fill = hit ? (n.move < 0 ? "var(--fall)" : "var(--rise)") : "rgba(236,231,218,.3)";
+      const fill = hit ? (n.move < 0 ? "var(--fall)" : "var(--rise)") : "var(--text-3)";
       return `<rect class="bar${n.move < 0 ? " dn" : ""}" style="--i:${i}" fill="${fill}" x="${(i * step + step * 0.16).toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(1.5, step * 0.68).toFixed(1)}" height="${h.toFixed(1)}" rx="1"><title>${shortDay(n.from)} – ${shortDay(n.to)}: ${pct(n.move, 1)}</title></rect>${Math.abs(n.move) > maxAbs ? cutLabel(n.move, i * step + step / 2, n.move > 0 ? pad - 6 : H - pad + 14, plot) : ""}`;
     })
     .join("");
@@ -139,7 +139,7 @@ export const stockHeadHtml = (stock: Stock): string =>
     <div class="cap" style="margin-top:6px">Each night from the exit time · 3 PM → 10 AM New York · Phoenix limit ${stock.maxLeverage}x</div></div>`;
 
 /** Overnight sentence, KPIs, chart and the largest gaps (rises missed shown beside falls avoided). */
-export function nightsHtml(stock: Stock, gaps: Gaps, leverage = 20): string {
+export function nightsHtml(stock: Stock, gaps: Gaps, leverage = 20, e?: EarningsNights): string {
   const nights = gaps.bySymbol.get(stock.symbol) ?? [];
   const margin = 1 / leverage;
   const s = nightStats(nights, margin);
@@ -151,9 +151,15 @@ export function nightsHtml(stock: Stock, gaps: Gaps, leverage = 20): string {
   const rows = sample.map((n) => gapTableRow(n, margin)).join("");
   const hits = nights.filter((n) => Math.abs(n.move) >= margin).length;
   const pctMargin = Math.round(margin * 100);
+  const whole = (v: number): number => Math.round(v * 100);
+  const biggest = Math.max(Math.abs(s.worst.move), Math.abs(s.best.move));
+  // A stock that never crossed its margin on an ordinary night: say so, then say what earnings nights do.
+  const quiet = `${stock.symbol}'s largest move between 3 PM and 10 AM in ${num(s.nights)} nights was ${num(`${(biggest * 100).toFixed(1)}%`)},
+      ${num(`${whole(biggest / margin)}%`)} of that margin.${e ? ` Earnings nights are different: across Phoenix stock perps, ${num(`${whole(e.fullMarginEarnings)}%`)} of them moved past the whole margin, against ${num(`${whole(e.fullMarginOther)}%`)} of other nights.` : ""}`;
+  const lede = hits > 0 ? `${stock.symbol} moved more than that between 3 PM and 10 AM on ${num(hits)} of ${num(s.nights)} nights.` : quiet;
   return `
     <p class="h2 gap-lede">At ${num(`${leverage}x`)} your margin is ${num(`${pctMargin}%`)} of position size.
-      ${stock.symbol} moved more than that between 3 PM and 10 AM on ${num(hits)} of ${num(s.nights)} nights.</p>
+      ${lede}</p>
     ${kpisHtml(s, leverage, hits)}
     ${nightChartSvg(nights, margin)}
     <p class="cap" style="margin-top:10px">1 bar = 1 night, 3 PM to 10 AM New York (includes the last trading hour and the next open). Coloured bars crossed the ${pctMargin}% margin line.</p>
@@ -197,67 +203,99 @@ const usd = (v: number): string => `$${v.toFixed(2)}`;
 const nyClock = (secs: number): string =>
   new Date(secs * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 
-function minuteChartSvg(m: EarningsMinute, stop: number): string {
-  const W = 720, H = 260, padR = 150, padY = 22;
+/** `narrow` is the phone drawing: taller, with the price labels inside the plot. */
+function minuteChartSvg(m: EarningsMinute, stop: number, narrow = false): string {
+  const W = narrow ? 640 : 1200, H = narrow ? 460 : 400, padR = narrow ? 0 : 190, padT = narrow ? 48 : 30, padB = narrow ? 56 : 44;
+  const id = narrow ? "n" : "w";
+  const plot = W - padR;
   const prices = m.bars.flatMap((b) => [b[1], b[2]]);
   const lo = Math.min(...prices), hi = Math.max(...prices, m.exitPrice);
-  const x = (i: number) => (i / (m.bars.length - 1)) * (W - padR);
-  const y = (p: number) => padY + ((hi - p) / (hi - lo)) * (H - padY * 2);
+  const x = (i: number) => (i / (m.bars.length - 1)) * plot;
+  const y = (p: number) => padT + ((hi - p) / (hi - lo)) * (H - padT - padB);
   const path = m.bars.map((b, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(b[2]).toFixed(1)}`).join("");
   const at = m.bars.findIndex((b) => b[0] === m.jumpAt);
   const row = (p: number, cls: string, text: string) =>
-    `<line class="${cls}" x1="0" x2="${W - padR + 8}" y1="${y(p).toFixed(1)}" y2="${y(p).toFixed(1)}" /><text class="${cls}" x="${W - padR + 16}" y="${(y(p) + 4).toFixed(1)}">${text}</text>`;
-  return `<svg class="mchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.symbol} price each minute around its earnings report">
+    narrow
+      ? `<line class="${cls}" x1="0" x2="${plot}" y1="${y(p).toFixed(1)}" y2="${y(p).toFixed(1)}" /><text class="${cls}" x="${plot}" y="${(y(p) - 9).toFixed(1)}" text-anchor="end">${text}</text>`
+      : `<line class="${cls}" x1="0" x2="${plot + 8}" y1="${y(p).toFixed(1)}" y2="${y(p).toFixed(1)}" /><text class="${cls}" x="${plot + 18}" y="${(y(p) + 4).toFixed(1)}">${text}</text>`;
+  const gapTop = y(Math.max(stop, m.jumpTo)), gapH = Math.abs(y(m.jumpTo) - y(stop));
+  // The band the mark skipped in one minute: between the stop and the next minute's price.
+  const gap = stop > m.jumpTo
+    ? `<rect class="gap" x="0" y="${gapTop.toFixed(1)}" width="${plot}" height="${gapH.toFixed(1)}" fill="url(#mgap${id})" />
+       <text class="gapt" x="${(x(at) + 18).toFixed(1)}" y="${(gapTop + gapH / 2 + (narrow ? 14 : 4)).toFixed(1)}">skipped in one minute</text>`
+    : "";
+  return `<svg class="mchart ${narrow ? "narrow" : "wide"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.symbol} price each minute around its earnings report">
+    <defs>
+      <linearGradient id="marea${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--paper)" stop-opacity=".16" /><stop offset="1" style="stop-color:var(--paper)" stop-opacity="0" /></linearGradient>
+      <pattern id="mgap${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(255,107,107,.07)" /><line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,107,107,.28)" stroke-width="1.5" style="stroke-dasharray:none" /></pattern>
+    </defs>
+    ${gap}
+    <line class="rep" x1="${x(at).toFixed(1)}" x2="${x(at).toFixed(1)}" y1="${padT - 12}" y2="${H - padB + 6}" /><text class="rep" x="${(x(at) - 10).toFixed(1)}" y="${padT - (narrow ? 22 : 14)}" text-anchor="end">Report · ${nyClock(m.jumpAt)}</text>
     ${row(m.exitPrice, "ex", `Standing exit ${usd(m.exitPrice)}`)}${row(stop, "st", `Stop-loss set ${usd(stop)}`)}${row(m.jumpTo, "fl", `First price ${usd(m.jumpTo)}`)}
-    <path class="px" d="${path}" /><circle class="fl" cx="${x(at).toFixed(1)}" cy="${y(m.jumpTo).toFixed(1)}" r="4" />
-    <text x="0" y="${H - 2}">${nyClock(m.bars[0][0])} NY</text><text x="${W - padR}" y="${H - 2}" text-anchor="end">${nyClock(m.bars[m.bars.length - 1][0])}</text>
+    <g class="px"><path class="ar" fill="url(#marea${id})" d="${path}L${plot} ${H - padB}L0 ${H - padB}Z" /><path d="${path}" /></g>
+    <circle class="fl halo" cx="${x(at).toFixed(1)}" cy="${y(m.jumpTo).toFixed(1)}" r="11" /><circle class="fl" cx="${x(at).toFixed(1)}" cy="${y(m.jumpTo).toFixed(1)}" r="4.5" />
+    <text x="0" y="${H - 12}">${nyClock(m.bars[0][0])} NY</text><text x="${plot}" y="${H - 12}" text-anchor="end">${nyClock(m.bars[m.bars.length - 1][0])}</text>
   </svg>`;
 }
 
-/** One real report: where a stop-loss was set, where the price next traded, and where a standing exit had closed. */
+const MARGIN = 1_000, LEVERAGE = 10;
+const clockIn = (secs: number, timeZone?: string): string =>
+  new Date(secs * 1000).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" });
+
+/** What is left of $1,000 margin at 10x on a long held from the 3 PM price, if it sells at `price` (fees left out). */
+const marginLeft = (m: EarningsMinute, price: number): number => Math.max(0, MARGIN + MARGIN * LEVERAGE * (price / m.exitPrice - 1));
+
+/** One real report, as three traders with the same long: held, a stop-loss, and a standing exit at 3 PM. */
 export function stopCaseHtml(m: EarningsMinute): string {
   const stop = m.jumpFrom * (1 - STOP_DISTANCE);
   const day = shortDay(m.date);
-  return `<span class="label">Why a stop-loss is not enough</span>
-    <div class="stopcase-grid">
+  const past = (stop - m.jumpTo) / stop;
+  const held = marginLeft(m, m.jumpTo);
+  return `<div class="stopcase-hd">
       <div>
-        <h2 class="h1">${m.symbol} fell ${num(`${(Math.abs(m.jump) * 100).toFixed(1)}%`)} in one minute.</h2>
-        <p class="lead">${day}, ${nyClock(m.jumpAt)} New York, just after its earnings report. A long with a stop-loss ${Math.round(STOP_DISTANCE * 100)}% below
-          the price had it set at ${num(usd(stop))}. The price went from ${num(usd(m.jumpFrom))} straight to ${num(usd(m.jumpTo))}, so no
-          trade happened at the stop's price.</p>
-        <ul class="cmp">
-          <li><span class="cap">Stop-loss at ${usd(stop)}</span><b class="num c-fall">${usd(m.jumpTo)} or worse</b><span class="small">the first price after the jump</span></li>
-          <li><span class="cap">Standing exit at 3:00 PM</span><b class="num c-bell">${usd(m.exitPrice)}</b><span class="small">closed an hour before the bell, before the report</span></li>
-        </ul>
-        <p class="cap">Phoenix 1-minute mark prices. A standing exit also gives up the gain when a report goes well.</p>
+        <span class="label">Same night, three traders</span>
+        <h2 class="tt">${m.symbol} fell ${(Math.abs(m.jump) * 100).toFixed(1)}% in one minute. <span>The first price after the stop was ${Math.round(past * 100)}% lower.</span></h2>
       </div>
-      ${minuteChartSvg(m, stop)}
-    </div>`;
+      <p class="lead">${day}, ${nyClock(m.jumpAt)} New York, just after its earnings report: ${num(clockIn(m.jumpAt, "Asia/Seoul"))} in Seoul,
+        ${num(clockIn(m.jumpAt))} where you are. Three traders each hold a ${num(`$${(MARGIN * LEVERAGE).toLocaleString("en-US")}`)} long
+        (${LEVERAGE}x on ${num(`$${MARGIN.toLocaleString("en-US")}`)}). The mark went from ${num(usd(m.jumpFrom))} to ${num(usd(m.jumpTo))} in one minute,
+        straight through a stop set ${Math.round(STOP_DISTANCE * 100)}% below at ${num(usd(stop))}.</p>
+    </div>
+    <div class="stopcase-card">
+      <div class="stopcase-top">${logoHtml(m.symbol)}<b class="num">${m.symbol}</b><span class="cap">${day} · Phoenix 1-minute mark price</span></div>
+      ${minuteChartSvg(m, stop)}${minuteChartSvg(m, stop, true)}
+      <ul class="cmp three">
+        <li class="bad"><span class="cap">Held through the report</span><b class="num c-fall">${held ? usd(held) : "Liquidated"}</b><span class="small">asleep, no exit set</span></li>
+        <li class="bad"><span class="cap">Stop-loss at ${usd(stop)}</span><b class="num c-fall">${held ? usd(held) : "Margin gone"}</b><span class="small">first price after the jump: ${usd(m.jumpTo)}</span></li>
+        <li class="good"><span class="cap">Standing Exit at 3:00 PM</span><b class="num c-bell">$${MARGIN.toLocaleString("en-US")} kept</b><span class="small">closed at ${usd(m.exitPrice)}, an hour before the bell, asleep</span></li>
+      </ul>
+    </div>
+    <p class="cap stopcase-note">Phoenix 1-minute mark prices; each position measured from the 3:00 PM mark, fees and funding left out. A standing exit also gives up the gain when a report goes well.</p>`;
 }
 
 export function heroStatsHtml(m: MarketStats, e?: EarningsNights, minute?: EarningsMinute): string {
   const nights = m.nights.toLocaleString("en-US");
   const whole = (v: number): number => Math.round(v * 100);
   const first = e
-    ? `<li><div class="fig" data-count="${whole(e.fullMarginEarnings)}" data-suffix="%">${whole(e.fullMarginEarnings)}%</div>
-      <p>of earnings nights moved more than the whole margin at the stock's top Phoenix leverage, against
-      ${whole(e.fullMarginOther)}% of other nights. Falls hit longs (${whole(e.longWipedEarnings)}%), rises hit shorts (${whole(e.shortWipedEarnings)}%).</p>
-      <div class="cap">${e.reports} past reports · ${e.stocks} stocks · 3 PM to 10 AM New York</div></li>`
+    ? `<li><div class="fig" data-count="${Math.round(e.medianEarnings / e.medianOther)}" data-suffix="x">${Math.round(e.medianEarnings / e.medianOther)}x</div>
+      <p>the typical move on an earnings night: ${(e.medianEarnings * 100).toFixed(1)}%, against ${(e.medianOther * 100).toFixed(1)}% on other nights.</p>
+      <div class="cap">${e.reports} reports · ${e.stocks} stocks · 3 PM to 10 AM New York</div></li>`
     : `<li><div class="fig">${(m.share10 * 100).toFixed(1)}%</div><p>of nights moved 10% or more between 3 PM and 10 AM New York,
       the whole margin of a 10x position.</p><div class="cap">${nights} stock-nights</div></li>`;
   const second = minute
     ? `<li><div class="fig c-fall">${pct(minute.jump, 1)}</div>
-      <p>in one minute on ${minute.symbol} after its ${shortDay(minute.date)} report. A stop-loss cannot fill inside a jump like that.</p>
+      <p>in one minute on ${minute.symbol}, just after its ${shortDay(minute.date)} report.</p>
       <div class="cap">Phoenix 1-minute mark prices</div></li>`
-    : e
-      ? `<li><div class="fig">${(e.medianEarnings * 100).toFixed(1)}%</div><p>typical move on an earnings night, against
-        ${(e.medianOther * 100).toFixed(1)}% on other nights.</p><div class="cap">${e.reports} past reports</div></li>`
-      : "";
+    : "";
+  const third = e
+    ? `<li><div class="fig" data-count="${whole(e.fullMarginEarnings)}" data-suffix="%">${whole(e.fullMarginEarnings)}%</div>
+      <p>of earnings nights moved past the whole margin at the stock's top Phoenix leverage. On other nights: ${whole(e.fullMarginOther)}%.</p>
+      <div class="cap">Falls hit longs ${whole(e.longWipedEarnings)}%, rises hit shorts ${whole(e.shortWipedEarnings)}% · at top leverage</div></li>`
+    : "";
   return `
     ${first}
     ${second}
-    <li><div class="fig">0</div><p>servers to trust. The order can only close your position, and after the set time any
-      wallet can send it.</p><div class="cap">Run against Phoenix's mainnet program on a local copy</div></li>`;
+    ${third}`;
 }
 
 export interface Upcoming {
@@ -293,6 +331,21 @@ export function calendarHtml(stocks: Stock[], gaps: Gaps, selected: string, now:
     .join("");
 }
 
+/** The next few Phoenix reports for the Overview, each with its 3 PM New York close. */
+export function soonHtml(stocks: Stock[], now: number): string {
+  return upcomingEarnings(stocks, now)
+    .slice(0, 6)
+    .map(({ stock, e }) => {
+      const at = closeBeforeEarnings(e);
+      return `<a class="soon-c" href="#stockCard" data-nav="protect" data-sym="${stock.symbol}">
+        ${logoHtml(stock.symbol)}<b class="num">${stock.symbol}</b><span class="d">${shortDay(e.date)}</span>
+        <span class="cap">Close ${shortDay(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(at * 1000)))} · ${nyClock(at).replace(":00", "")} NY</span>
+      </a>`;
+    })
+    .join("");
+}
+
 export function countdown(at: number | undefined, now: number): string {
   return at ? `In ${duration(at - now)}` : "";
 }
+

@@ -20,6 +20,7 @@ use standing_exit_rules as rules;
 pub mod error;
 pub mod phoenix;
 pub mod plan;
+pub mod world;
 
 use error::Refusal;
 use plan::{ACTIVE, CLOSED, PLAN_SEED, Plan, TRIGGERED};
@@ -33,6 +34,7 @@ pub const RECORD: u8 = 1;
 pub const ACT: u8 = 2;
 pub const END: u8 = 3;
 pub const TIDY: u8 = 4;
+pub const NEWS: u8 = 5;
 
 const SYSTEM_PROGRAM: Pubkey = [0; 32];
 const MIN_PERIOD_SECS: u32 = 60;
@@ -44,6 +46,7 @@ pub fn process_instruction(program_id: &Pubkey, accounts: &[AccountInfo], data: 
         Some((&ACT, [index, buffer])) => act(program_id, accounts, *index as usize, *buffer as usize),
         Some((&END, [])) => end(program_id, accounts),
         Some((&TIDY, [])) => tidy(program_id, accounts),
+        Some((&NEWS, [])) => news(program_id, accounts),
         _ => Err(ProgramError::InvalidInstructionData),
     }
 }
@@ -55,14 +58,28 @@ fn plan_bump(program_id: &Pubkey, plan: &AccountInfo, trader_account: &Pubkey) -
 
 /// Owner only. Stores the rules for the position this trader account holds now.
 /// Data: period seconds (u32), time-rule periods (u32, 0 = off), level in ticks (u64, 0 = off),
-/// scheduled close unix time (i64, 0 = off).
+/// scheduled close unix time (i64, 0 = off). Optionally a news exit: World market address (32 bytes)
+/// and the result that closes (1 = YES, 2 = NO); the market must not have settled yet, on any
+/// result (a market already settled to a split value could never close the position).
 fn open(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
+    let (accounts, news_account) = match accounts {
+        [a @ .., m] if accounts.len() == 7 => (a, Some(m)),
+        a => (a, None),
+    };
     let [owner, plan, trader_account, asset_map, orderbook, system] = accounts else {
         return Err(ProgramError::NotEnoughAccountKeys);
     };
-    let Ok(data) = <[u8; 24]>::try_from(data) else {
-        return Err(ProgramError::InvalidInstructionData);
+    let (data, news_on) = match (data.len(), news_account) {
+        (24, None) => (data, 0),
+        (57, Some(m)) if matches!(data[56], 1 | 2) && m.key().as_ref() == &data[24..56] => (&data[..24], data[56]),
+        _ => return Err(ProgramError::InvalidInstructionData),
     };
+    if let Some(m) = news_account {
+        if world::settled(m)? {
+            return Err(Refusal::BadSettings.into());
+        }
+    }
+    let data = <[u8; 24]>::try_from(data).unwrap();
     let period_secs = u32::from_le_bytes(data[..4].try_into().unwrap());
     let time_periods = u32::from_le_bytes(data[4..8].try_into().unwrap());
     let level_ticks = u64::from_le_bytes(data[8..16].try_into().unwrap());
@@ -77,15 +94,16 @@ fn open(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramRe
     if lots == 0 {
         return Err(Refusal::NoPosition.into());
     }
-    // The owner must first switch off Phoenix's position-authority swap, so the
-    // close right cannot be moved away from this plan by anyone but the owner.
+    // The owner must first switch off Phoenix's position-authority swap
+    // (`SwapNative` signed by the position authority), so the plan can never
+    // swap the trader's collateral; it can only send the reduce-only close.
     if !swap_locked {
         return Err(Refusal::SwapNotLocked.into());
     }
     let long = lots > 0;
     let level_on_losing_side =
         level_ticks == 0 || if long { level_ticks < market.mark_ticks } else { level_ticks > market.mark_ticks };
-    let no_rule = time_periods == 0 && level_ticks == 0 && close_at_ts == 0;
+    let no_rule = time_periods == 0 && level_ticks == 0 && close_at_ts == 0 && news_on == 0;
     let schedule_passed = close_at_ts != 0 && close_at_ts <= clock.unix_timestamp;
     if period_secs < MIN_PERIOD_SECS || no_rule || !level_on_losing_side || schedule_passed {
         return Err(Refusal::BadSettings.into());
@@ -105,6 +123,10 @@ fn open(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramRe
     state.status = ACTIVE;
     state.long = long as u8;
     state.bump = bump;
+    if let Some(m) = news_account {
+        state.news_on = news_on;
+        state.news_market = *m.key();
+    }
     msg!("standing-exit: plan opened");
     Ok(())
 }
@@ -266,6 +288,33 @@ fn act(program_id: &Pubkey, accounts: &[AccountInfo], index: usize, buffer: usiz
     state.closed_ts = clock.unix_timestamp;
     state.closed_ticks = market.mark_ticks;
     msg!("standing-exit: position closed");
+    Ok(())
+}
+
+/// Anyone. Marks the plan triggered once its World market has settled on the
+/// result the owner chose. The caller passes only the market account, which
+/// must be the stored one, owned by World's program and World's authority.
+fn news(program_id: &Pubkey, accounts: &[AccountInfo]) -> ProgramResult {
+    let [plan, market] = accounts else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    let state = Plan::load(plan, program_id)?;
+    plan_bump_matches(program_id, plan, state)?;
+    if state.news_on == 0 || market.key() != &state.news_market {
+        return Err(Refusal::WrongMarket.into());
+    }
+    match state.status {
+        ACTIVE => {}
+        TRIGGERED => return Ok(()),
+        _ => return Err(Refusal::NotActive.into()),
+    }
+    let wanted = if state.news_on == 1 { world::Outcome::Yes } else { world::Outcome::No };
+    if world::result(market)? != Some(wanted) {
+        return Err(Refusal::RuleNotMet.into());
+    }
+    state.status = TRIGGERED;
+    state.reason = plan::NEWS;
+    msg!("standing-exit: news exit, World market settled");
     Ok(())
 }
 

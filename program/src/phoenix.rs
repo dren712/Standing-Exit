@@ -58,6 +58,17 @@ pub fn read_position(trader_account: &AccountInfo, asset_id: u64) -> Result<([u8
     Ok((*header.authority(), lots, header.disable_position_authority_swap()))
 }
 
+/// The program the plan signs for must be Phoenix itself. The plan's signature
+/// carries through a CPI, so any other program could use it to place orders
+/// that are not reduce-only on the trader account.
+fn require_phoenix_program(program: &AccountInfo) -> Result<(), ProgramError> {
+    if program.key() == &ix::constants::PHOENIX_PROGRAM_ID.to_bytes() {
+        Ok(())
+    } else {
+        Err(Refusal::NotPhoenix.into())
+    }
+}
+
 pub struct CloseAccounts<'a> {
     pub plan: &'a AccountInfo,
     pub phoenix: &'a AccountInfo,
@@ -73,6 +84,7 @@ pub struct CloseAccounts<'a> {
 
 /// The only order this program can send: reduce-only, for the whole position.
 pub fn close_position(a: &CloseAccounts, lots: i64, bound_ticks: u64, signer: &[Signer]) -> Result<(), ProgramError> {
+    require_phoenix_program(a.phoenix)?;
     let order = ix::cpi::phoenix::PlaceMarketOrder {
         phoenix_program: a.phoenix,
         log_authority: a.log,
@@ -121,6 +133,7 @@ pub struct CancelStopAccounts<'a> {
 /// Cancel the owner's backup stop once the plan has closed the position.
 /// Phoenix returns the stop's rent to the owner.
 pub fn cancel_backup_stop(a: &CancelStopAccounts, long: bool, signer: &[Signer]) -> Result<(), ProgramError> {
+    require_phoenix_program(a.phoenix)?;
     let cancel = ix::cpi::phoenix::CancelStopLoss {
         phoenix_program: a.phoenix,
         log_authority: a.log,

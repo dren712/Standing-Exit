@@ -1,0 +1,81 @@
+/* ===== Day theme and section artwork ===== */
+html[data-theme=light]{background:#F4EFE4;color-scheme:light}
+html[data-theme=light] .se{
+  --night:#F4EFE4; --deep:#ECE6D9; --raised:#FBF8F2; --hover:#E6DFD0;
+  --line:rgba(28,23,14,.09); --line-2:rgba(28,23,14,.15); --line-3:rgba(28,23,14,.26);
+  --paper:#17140E; --text-2:#4F4B42; --text-3:#7D776B;
+  --bell:#A86F0C; --bell-hi:#BF8418; --bell-ink:#FFF9EC; --bell-soft:rgba(168,111,12,.1);
+  --dusk:#4352C4; --dusk-soft:rgba(67,82,196,.09);
+  --rise:#0F8458; --rise-soft:rgba(15,132,88,.1);
+  --fall:#C2362F; --fall-soft:rgba(194,54,47,.09)}
+html[data-theme=light] .se .grain{opacity:.35}
+html[data-theme=light] .se .hdr{background:rgba(244,239,228,.8)}
+html[data-theme=light] .se .wallet{background:rgba(28,23,14,.03)}
+html[data-theme=light] .se .hero .art{background-image:url(/brand/hero-bell-day.webp)}
+html[data-theme=light] .se .hero .scrim{background:linear-gradient(90deg,var(--night) 0%,rgba(244,239,228,.88) 34%,rgba(244,239,228,0) 62%),linear-gradient(180deg,rgba(244,239,228,.7) 0%,rgba(244,239,228,0) 22%,rgba(244,239,228,0) 72%,var(--night) 100%)}
+html[data-theme=light] .se .hero .lead{color:var(--text-2)}
+html[data-theme=light] .se .built img{filter:brightness(0);opacity:.72}
+html[data-theme=light] .se .built .bcell:hover img{filter:none;opacity:1}
+html[data-theme=light] .se .sk{background:linear-gradient(90deg,rgba(28,23,14,.05) 0%,rgba(28,23,14,.1) 50%,rgba(28,23,14,.05) 100%);background-size:200% 100%}
+html[data-theme=light] .se .closing{background:linear-gradient(90deg,rgba(244,239,228,.96) 0%,rgba(244,239,228,.82) 50%,rgba(244,239,228,.3) 100%),url(/brand/hero-bell-day.webp) 100% 46%/135% auto no-repeat}
+html[data-theme=light] .se .way{background:rgba(255,255,255,.45)}
+html[data-theme=light] .se .stopcase-card{background:var(--raised)}
+html[data-theme=light] .se .mchart circle.halo{fill:rgba(194,54,47,.16)}
+html[data-theme=light] .se .sim{border-color:rgba(67,82,196,.28);color:var(--dusk)}
+html[data-theme=light] .se .sim i{box-shadow:0 0 0 3px rgba(67,82,196,.16)}
+html[data-theme=light] .se .ftr img{filter:brightness(0);opacity:.6}
+html[data-theme=light] .se .ftr .logos a:hover img{filter:none;opacity:1}
+html[data-theme=light] .se #loader .logos img{filter:brightness(0)}
+@media (hover:none){
+  html[data-theme=light] .se .built .bcell:hover img{filter:brightness(0);opacity:.72}
+  html[data-theme=light] .se .ftr .logos a:hover img{filter:brightness(0);opacity:.6}
+}
+html[data-theme=light] .se .mbar{background:rgba(244,239,228,.94);border-color:var(--line)}
+html[data-theme=light] .se .lg.dark img{background:#17140E}
+html.theme-anim .se,html.theme-anim .se *{transition:background-color .3s ease,color .3s ease,border-color .3s ease !important}
+@media (max-width:768px){
+  html[data-theme=light] .se .hero .scrim{background:linear-gradient(180deg,rgba(244,239,228,.7) 0%,rgba(244,239,228,.35) 30%,rgba(244,239,228,.7) 62%,var(--night) 100%),linear-gradient(90deg,rgba(244,239,228,.85) 0%,rgba(244,239,228,0) 80%)}
+  html[data-theme=light] .se .closing{background:linear-gradient(180deg,rgba(244,239,228,.92),rgba(244,239,228,.75)),url(/brand/hero-bell-day.webp) 70% 50%/cover no-repeat}
+}
+
+/* Theme switch */
+.se .themeb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:var(--r-2);border:1px solid var(--line-2);background:transparent;color:var(--text-2);cursor:pointer;transition:color var(--t-fast) var(--ease-std),border-color var(--t-fast) var(--ease-std),transform var(--t-press) var(--ease-out)}
+.se .themeb:hover{color:var(--paper);border-color:var(--line-3)}
+.se .themeb:active{transform:scale(.94)}
+.se .themeb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.se .themeb .moon{fill:currentColor;stroke:none}
+.se .themeb .sun,html[data-theme=light] .se .themeb .moon{display:none}
+html[data-theme=light] .se .themeb .sun{display:block}
+@media (max-width:768px){.se .hdr .themeb{order:3;width:34px;height:34px}}
+
+/* Section artwork: one image per idea, night or day to match the theme. Edges fade into the page. */
+.se .art-fig{position:relative;margin:0;overflow:hidden;aspect-ratio:3/2;--p:0;
+  -webkit-mask-image:radial-gradient(120% 100% at 50% 45%,#000 55%,transparent 100%);mask-image:radial-gradient(120% 100% at 50% 45%,#000 55%,transparent 100%)}
+/* Wide figures keep the artwork's own 3:2 frame so nothing in it is cropped on landscape screens. */
+.se .art-fig.wide{max-width:860px;margin:40px auto 0;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 14%,#000 80%,transparent 100%),linear-gradient(90deg,transparent 0%,#000 16%,#000 84%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,transparent 0%,#000 14%,#000 80%,transparent 100%),linear-gradient(90deg,transparent 0%,#000 16%,#000 84%,transparent 100%);mask-composite:intersect}
+.se .art-fig img{position:absolute;inset:-8% 0;width:100%;height:116%;object-fit:cover;
+  transform:scale(1.04);transition:opacity .4s ease;will-change:transform}
+.se .art-fig img.d,html[data-theme=light] .se .art-fig img.n{opacity:0;visibility:hidden}
+html[data-theme=light] .se .art-fig img.d{opacity:1;visibility:visible}
+.se .art-fig .pic{position:absolute;inset:0;clip-path:inset(0 0 100% 0);transition:clip-path 1s cubic-bezier(.77,0,.175,1)}
+.se .art-fig.is-in .pic{clip-path:inset(0 0 0 0)}
+.se .way{overflow:hidden}
+.se .way .art-fig{margin:-40px -40px 28px;aspect-ratio:16/10;
+  -webkit-mask-image:linear-gradient(180deg,#000 60%,transparent 100%);mask-image:linear-gradient(180deg,#000 60%,transparent 100%)}
+.se .howto .art-fig.wide{margin-bottom:-32px}
+@media (prefers-reduced-motion:reduce){.se .art-fig img,.se .hero .art{transform:none !important}.se .art-fig .pic{clip-path:none;transition:none}}
+@media (max-width:768px){
+  .se .art-fig.wide{margin:28px -20px 0;max-width:none}
+  .se .way .art-fig{margin:-28px -28px 22px}
+}
+.se .hero .art{transition:opacity var(--t-draw) var(--ease-out),transform .15s linear}
+/* The keeper status takes its own row under the run bar so the timeline keeps its width. */
+.se .runbar{flex-wrap:wrap}
+.se .keeperline{flex-basis:100%;order:3;margin:0;color:var(--rise)}
+.se .mbar a[hidden],.se .nav-tab[hidden]{display:none}
+.se .mbar{grid-template-columns:repeat(3,1fr)}
+/* World's mark is a colour globe; flattening it to one tone turns it into a blur, so it only desaturates at rest. */
+.se img.w-wld{filter:saturate(.35)!important}
+.se .built .bcell:hover img.w-wld,.se .ftr .logos a:hover img.w-wld,.se .marks a:hover img.w-wld{filter:none!important}
+@media (hover:none){.se .built .bcell:hover img.w-wld,.se .ftr .logos a:hover img.w-wld{filter:saturate(.35)!important}}

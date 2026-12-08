@@ -12,11 +12,12 @@ const REFUSALS: Record<string, string> = {
   NotActive: "Recording or closing after the plan has ended",
   NotOwner: "A stranger opening or ending someone else's plan",
   NotReadingTime: "Recording a price outside the 30 seconds after a period ends",
-  RuleNotMet: "Closing before a rule is met",
+  RuleNotMet: "Closing before a rule is met, or before World settles the chosen result",
   StalePrice: "Acting on a price that is more than about 10 seconds old",
   SwapNotLocked: "Opening a plan while the close right could be moved elsewhere",
   WrongMarket: "Pointing the program at a different market",
   NoPosition: "Opening a plan with no position",
+  NotWorld: "Using a market account that does not belong to World's program",
 };
 
 const UNITS: Record<string, string> = {
@@ -24,10 +25,11 @@ const UNITS: Record<string, string> = {
   record: "Record a price",
   act: "Close the position",
   tidy: "Cancel the backup stop",
+  news: "Read a World market result",
 };
 
 const sentence = (name: string): string => {
-  const words = name.replace(/_/g, " ");
+  const words = name.replace(/^\w+::/, "").replace(/_/g, " ").replace(/\bworld\b/g, "World");
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 

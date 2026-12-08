@@ -1,4 +1,5 @@
 /** "Run it on a copy of mainnet": drives scripts/fork_demo.py via the local dev server proxy. */
+import { LOCAL_BRIDGE } from "./config";
 import { setRow } from "./loader";
 
 const BRIDGE = "/fork-api";
@@ -63,6 +64,7 @@ async function post(id: string): Promise<StepResult> {
 }
 
 async function reachable(): Promise<boolean> {
+  if (!LOCAL_BRIDGE) return false;
   try {
     const res = await fetch(`${BRIDGE}/health`, { signal: AbortSignal.timeout(1500) });
     if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) return false;
@@ -89,7 +91,7 @@ function renderSteps(list: HTMLElement, live: boolean): void {
       <span class="n" data-node="keeper">7</span>
       <div>
         <div class="tt">Keeper bot executes ReduceOnly close at the close time<span class="pill">No user click</span></div>
-        <div class="lg2" id="out-keeper">Waits for the close time, then sends the same close any wallet can trigger.</div>
+        <div class="lg2" id="out-keeper">Our keeper waits for the close time and sends the close. If it is down, any wallet can send the same close.</div>
       </div>
       <span class="st" data-st="keeper"></span>
     </li>`;
@@ -230,27 +232,31 @@ function showRecordedStep(list: HTMLElement, step: Recording["steps"][number], a
   mark(list, step.id, r.ok ? "done" : "rej", r.ok ? "Confirmed" : "Refused");
 }
 
-/** Plays the recording at its original pace: six steps, the wait, then the keeper's close. */
+/** Seconds the recorded run takes to play; the real run took about a minute. */
+const REPLAY_SECS = 10;
+
+/** Plays the recording sped up: six steps, the wait, then the keeper's close. */
 async function playRecording(list: HTMLElement, clockEl: HTMLElement, rec: Recording): Promise<void> {
   renderSteps(list, false);
   const fill = document.getElementById("forkFill");
   const keeperOut = document.getElementById("out-keeper")!;
+  const speed = Math.max(1, rec.keeper.t / REPLAY_SECS);
   const start = Date.now();
-  const elapsed = (): number => (Date.now() - start) / 1000;
+  const elapsed = (): number => ((Date.now() - start) / 1000) * speed;
   if (fill) fill.style.transform = "scaleX(0)";
   for (const step of rec.steps) {
     list.querySelector(`[data-node="${step.id}"]`)?.closest("li")?.classList.add("is-now");
-    await pause(Math.max(0, step.t - elapsed()) * 1000 + 700);
+    await pause((Math.max(0, step.t - elapsed()) / speed) * 1000 + 250);
     showRecordedStep(list, step, rec.recorded_at + step.t);
   }
   mark(list, "keeper", "wait", "Waiting for bell");
   while (elapsed() < rec.keeper.t) {
     const left = Math.ceil(rec.keeper.t - elapsed());
-    setPill(clockEl, "dusk", `Recorded run · close time in ${left}s`);
+    setPill(clockEl, "dusk", `Recorded run · ${Math.round(speed)}× speed · close time in ${left}s`);
     const st = list.querySelector<HTMLElement>('[data-st="keeper"]');
     if (st) st.textContent = `Bell in ${mmss(left)}`;
     if (fill) fill.style.transform = `scaleX(${Math.min(1, Math.max(0, (elapsed() - rec.auth_t) / (rec.keeper.t - rec.auth_t))).toFixed(3)})`;
-    await pause(500);
+    await pause(100);
   }
   if (fill) fill.style.transform = "scaleX(1)";
   const k = rec.keeper.result;
@@ -274,7 +280,10 @@ async function offerRecording(card: HTMLElement, list: HTMLElement, clockEl: HTM
   const play = document.getElementById("forkPlay") as HTMLButtonElement | null;
   if (!play) return true;
   play.disabled = false;
-  play.textContent = "Play recorded run · ~60s";
+  play.textContent = `Play recorded run · ~${REPLAY_SECS}s`;
+  const hint = document.querySelector<HTMLElement>(".runbar .cap");
+  if (hint) hint.textContent = "The 45-second wait is sped up";
+  document.getElementById("forkRecheck")?.setAttribute("hidden", "");
   play.onclick = async () => {
     play.disabled = true;
     await playRecording(list, clockEl, rec);
@@ -297,7 +306,7 @@ export async function mountForkPanel(card: HTMLElement, list: HTMLElement, clock
     if (recheck) recheck.textContent = "Checking…";
     const ok = await reachable();
     if (recheck) recheck.textContent = "Check again";
-    setRow("bridge", ok ? "ok" : "off", ok ? "ready" : "offline · optional");
+    setRow("bridge", ok ? "ok" : "off", ok ? "ready" : LOCAL_BRIDGE ? "offline · optional" : "recorded run");
     if (live) return;
     if (!ok) {
       if (offline) offline.hidden = false;
@@ -311,7 +320,33 @@ export async function mountForkPanel(card: HTMLElement, list: HTMLElement, clock
     clearInterval(timer);
     goLive(card, list, clockEl);
   };
-  const timer = setInterval(() => void check(), RECHECK_MS);
+  const timer = LOCAL_BRIDGE ? setInterval(() => void check(), RECHECK_MS) : undefined;
+  if (LOCAL_BRIDGE) void keeperStatus();
   if (recheck) recheck.onclick = () => void check();
   await check();
+}
+
+interface KeeperSummary {
+  running: boolean;
+  plans: number;
+  watching: number;
+  watching_news: number;
+  closed: number;
+  next_close_at?: number;
+  error?: string;
+}
+
+/** One line from the keeper's status feed: what it is watching on the local copy right now. */
+async function keeperStatus(): Promise<void> {
+  const el = document.getElementById("keeperLine");
+  if (!el) return;
+  const k = await fetch(`${BRIDGE}/keeper`, { signal: AbortSignal.timeout(1500) })
+    .then((r) => (r.ok ? r.json() : {}) as Promise<{ keeper?: KeeperSummary }>)
+    .then((j) => j.keeper)
+    .catch(() => undefined);
+  if (!k?.running) return;
+  const next = k.next_close_at ? ` · next close ${new Date(k.next_close_at * 1000).toLocaleTimeString()}` : "";
+  el.textContent = `Keeper running · watching ${k.watching} plans (${k.watching_news} News exits)${next} · ${k.closed} closed${k.error ? " · last error: " + k.error : ""}`;
+  el.hidden = false;
+  setTimeout(() => void keeperStatus(), 10_000);
 }

@@ -5,7 +5,7 @@ OUT = pathlib.Path(__file__).resolve().parent.parent / "web" / "public" / "proof
 
 log = sys.stdin.read()
 # With --nocapture a test's own output sits between its name and its result.
-parts = re.split(r"^test (\w+) \.\.\. ", log.split("\ntest result:")[0], flags=re.M)[1:]
+parts = re.split(r"^test ([\w:]+) \.\.\. ", log.split("\ntest result:")[0], flags=re.M)[1:]
 tests = [{"name": n, "passed": body.rstrip().endswith("ok")} for n, body in zip(parts[::2], parts[1::2])]
 units = {}
 for name, value in re.findall(r"(\w+) CU=(\d+)$", log, re.M):

@@ -11,30 +11,32 @@
     <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-latin.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans-latin.woff2" crossorigin />
-    <link rel="preload" as="image" href="/brand/hero-bell-night.webp" />
-    <style>html,body{margin:0;background:#07090E;color:#ECE7DA}#loader{position:fixed;inset:0;z-index:100;background:#07090E}#app[inert]{visibility:hidden}</style>
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem("se-theme")==="light"?"light":"dark"}catch(e){}(function(l){l.rel="preload";l.as="image";l.href=document.documentElement.dataset.theme==="light"?"/brand/hero-bell-day.webp":"/brand/hero-bell-night.webp";document.head.appendChild(l)})(document.createElement("link"))</script>
+    <style>html,body{margin:0;background:#07090E;color:#ECE7DA}html[data-theme=light],html[data-theme=light] body,html[data-theme=light] #loader{background:#F4EFE4;color:#17140E}#loader{position:fixed;inset:0;z-index:100;background:#07090E}#app[inert]{visibility:hidden}</style>
     <link rel="stylesheet" href="/src/fonts.css" />
     <link rel="stylesheet" href="/src/ds.css" />
     <link rel="stylesheet" href="/src/app.css" />
     <link rel="stylesheet" href="/src/skiper.css" />
     <link rel="stylesheet" href="/src/polish.css" />
+    <link rel="stylesheet" href="/src/calm.css" />
+    <link rel="stylesheet" href="/src/theme.css" />
   </head>
   <body class="se is-loading">
     <div id="loader" role="status" aria-live="polite" aria-label="Loading Standing Exit">
       <div class="load">
         <div class="line" id="loaderLine"><i id="loaderFill"></i></div>
-        <img class="mark" src="/brand/brand-mark.svg" alt="" width="44" height="44" />
+        <svg class="mark" viewBox="0 0 24 24" width="44" height="44" fill="none" aria-hidden="true"><path d="M9.1 3.48A9 9 0 0 0 9.1 20.52" stroke="currentColor" stroke-width="1.8"/><path d="M14.9 3.48A9 9 0 0 1 14.9 20.52" stroke="currentColor" stroke-width="1.8" stroke-opacity=".34"/><path d="M9.1 7.28A5.4 5.4 0 0 0 9.1 16.72" stroke="currentColor" stroke-width="1.15" stroke-opacity=".52"/><rect x="11.1" y="2" width="1.8" height="20" rx=".25" fill="#F0B84D"/></svg>
         <div class="nm">Standing Exit</div>
         <div class="list" id="loaderList">
           <div data-row="prices"><span>Phoenix prices</span><span>…</span></div>
-          <div data-row="schedule"><span>Nasdaq earnings dates</span><span>…</span></div>
+          <div data-row="schedule"><span>Phoenix earnings dates</span><span>…</span></div>
           <div data-row="gaps"><span>Overnight history · 52 markets</span><span>…</span></div>
           <div data-row="rules"><span>Rule engine · Rust WASM</span><span>queued</span></div>
           <div data-row="bridge"><span>Mainnet-copy bridge</span><span>optional</span></div>
         </div>
         <div class="btm">
-          <div class="logos" aria-label="Built on Solana, Phoenix, Helius and Solflare">
-            <img class="w-sol" src="/logos/brand/solana-word.svg" alt="Solana" /><img class="w-phx" src="/logos/brand/phoenix-word.svg" alt="Phoenix" /><img src="/logos/brand/helius-word.svg" alt="Helius" /><img class="w-sfl" src="/logos/brand/solflare-word.svg" alt="Solflare" />
+          <div class="logos" aria-label="Built on Solana, Phoenix, Helius, World and Solflare">
+            <img class="w-sol" src="/logos/brand/solana-word.svg" data-day="/logos/brand/solana-word-day.svg" alt="Solana" /><img class="w-phx" src="/logos/brand/phoenix-word.svg" data-day="/logos/brand/phoenix-word-day.svg" alt="Phoenix" /><img src="/logos/brand/helius-word.svg" data-day="/logos/brand/helius-word-day.svg" alt="Helius" /><img class="w-wld" src="/logos/brand/world-word-night.png" data-day="/logos/brand/world-word-day.png" alt="World" /><img class="w-sfl" src="/logos/brand/solflare-word.svg" data-day="/logos/brand/solflare-word-day.svg" alt="Solflare" />
           </div>
           <span class="cap">Simulation &amp; local mainnet copy only · Live Phoenix prices · No real funds</span>
         </div>
@@ -44,7 +46,7 @@
     <div id="app" inert>
     <header class="hdr" id="hdr">
       <a class="brand" href="#overview" data-nav="overview">
-        <img src="/brand/brand-mark.svg" alt="" width="22" height="22" />
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M9.1 3.48A9 9 0 0 0 9.1 20.52" stroke="currentColor" stroke-width="1.8"/><path d="M14.9 3.48A9 9 0 0 1 14.9 20.52" stroke="currentColor" stroke-width="1.8" stroke-opacity=".34"/><path d="M9.1 7.28A5.4 5.4 0 0 0 9.1 16.72" stroke="currentColor" stroke-width="1.15" stroke-opacity=".52"/><rect x="11.1" y="2" width="1.8" height="20" rx=".25" fill="#F0B84D"/></svg>
         <span id="brand">Standing Exit</span>
       </a>
       <span class="sim" role="note" tabindex="0" title="Simulation &amp; local mainnet copy only · Live Phoenix prices · No real funds"
@@ -52,19 +54,24 @@
       <nav class="tabs nav-tabs" role="tablist" aria-label="Workspace views">
         <button type="button" class="tab nav-tab on" role="tab" data-target="overview" aria-selected="true">Overview</button>
         <button type="button" class="tab nav-tab" role="tab" data-target="protect" aria-selected="false" tabindex="-1">Protect<span class="ct">52</span></button>
-        <button type="button" class="tab nav-tab" role="tab" data-target="proof" aria-selected="false" tabindex="-1">Mainnet Proof</button>
-        <button type="button" class="tab nav-tab" role="tab" data-target="replay" aria-selected="false" tabindex="-1">Replay</button>
+        <button type="button" class="tab nav-tab" role="tab" data-target="proof" aria-selected="false" tabindex="-1">Mainnet copy</button>
+        <button type="button" class="tab nav-tab" role="tab" data-target="replay" aria-selected="false" tabindex="-1" hidden>Replay</button>
         <i id="tabIndicator" class="tab-ind" aria-hidden="true"></i>
       </nav>
       <span class="sp"></span>
       <span class="clock" id="clockBar">NY <b>—</b> · You <b>—</b></span>
-      <span class="marks" aria-label="Built on Solana, Phoenix, Helius and Solflare">
+      <span class="marks" aria-label="Built on Solana, Phoenix, Helius, World and Solflare">
         <span>Built on</span>
         <a href="https://solana.com" target="_blank" rel="noreferrer" aria-label="Solana" title="Solana: program runtime and clock"><img src="/logos/brand/solana.svg" alt="" /></a>
         <a href="https://www.phoenix.trade" target="_blank" rel="noreferrer" aria-label="Phoenix" title="Phoenix: stock perp markets, ReduceOnly CPI"><img src="/logos/brand/phoenix-mark.svg" alt="" /></a>
         <a href="https://www.helius.dev" target="_blank" rel="noreferrer" aria-label="Helius" title="Helius: mainnet RPC for the local copy"><img src="/logos/brand/helius.svg" alt="" /></a>
+        <a href="https://world.xyz" target="_blank" rel="noreferrer" aria-label="World" title="World: market results for the News exit"><img src="/logos/brand/world-globe.png" alt="" /></a>
         <a href="https://solflare.com" target="_blank" rel="noreferrer" aria-label="Solflare" title="Solflare: wallet and order signature"><img src="/logos/brand/solflare-icon.svg" alt="" style="border-radius:4px" /></a>
       </span>
+      <button type="button" class="themeb" id="themeBtn" aria-label="Switch to light theme" title="Switch theme">
+        <svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1z"/></svg>
+        <svg class="sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg>
+      </button>
       <button type="button" class="wallet" id="walletChip" aria-label="Connect Solflare"><img src="/logos/brand/solflare-icon.svg" alt="" /><span id="walletChipLabel">Connect Solflare</span></button>
     </header>
 
@@ -79,8 +86,8 @@
             <h1 class="display"><span class="ln"><span>Out before the bell,</span></span><span class="ln"><span>while you sleep.</span></span></h1>
             <p class="lead">
               Earnings land after New York's closing bell, <b class="num c-bell" id="heroClose">4:00 PM</b> your time, and the
-              price can jump past a stop-loss in one minute. Schedule your stock perp to close an hour before the bell.
-              The order can only close. It cannot open a trade or touch your collateral.
+              price can jump past a stop-loss in one minute. Schedule your stock perp to close an hour before, with an
+              order that can only close.
             </p>
             <div class="cta">
               <a class="btn pri" href="#stockCard" data-nav="protect">Open Protect workspace <span class="arr" aria-hidden="true">→</span></a>
@@ -100,12 +107,17 @@
         <div class="wrap">
           <div class="built" data-reveal-group aria-label="Built on">
             <div><span class="label">Built on</span></div>
-            <a class="bcell" href="https://solana.com" target="_blank" rel="noreferrer"><img src="/logos/brand/solana-word.svg" alt="Solana" style="height:19px" /><span class="cap">Program runtime and clock</span></a>
-            <a class="bcell" href="https://www.phoenix.trade" target="_blank" rel="noreferrer"><img src="/logos/brand/phoenix-word.svg" alt="Phoenix" style="height:19px" /><span class="cap">Stock perp markets, ReduceOnly CPI</span></a>
-            <a class="bcell" href="https://www.helius.dev" target="_blank" rel="noreferrer"><img src="/logos/brand/helius-word.svg" alt="Helius" /><span class="cap">Mainnet RPC for the local copy</span></a>
-            <a class="bcell" href="https://solflare.com" target="_blank" rel="noreferrer"><img src="/logos/brand/solflare-word.svg" alt="Solflare" style="height:25px" /><span class="cap">Wallet and order signature</span></a>
+            <a class="bcell" href="https://solana.com" target="_blank" rel="noreferrer"><img src="/logos/brand/solana-word.svg" data-day="/logos/brand/solana-word-day.svg" alt="Solana" style="height:19px" /><span class="cap">Program runtime and clock</span></a>
+            <a class="bcell" href="https://www.phoenix.trade" target="_blank" rel="noreferrer"><img src="/logos/brand/phoenix-word.svg" data-day="/logos/brand/phoenix-word-day.svg" alt="Phoenix" style="height:19px" /><span class="cap">Stock perp markets, ReduceOnly CPI</span></a>
+            <a class="bcell" href="https://www.helius.dev" target="_blank" rel="noreferrer"><img src="/logos/brand/helius-word.svg" data-day="/logos/brand/helius-word-day.svg" alt="Helius" /><span class="cap">Mainnet RPC for the local copy</span></a>
+            <a class="bcell" href="https://world.xyz" target="_blank" rel="noreferrer"><img class="w-wld" src="/logos/brand/world-word-night.png" data-day="/logos/brand/world-word-day.png" alt="World" /><span class="cap">Market results read on-chain by the News exit</span></a>
+            <a class="bcell" href="https://solflare.com" target="_blank" rel="noreferrer"><img src="/logos/brand/solflare-word.svg" data-day="/logos/brand/solflare-word-day.svg" alt="Solflare" style="height:25px" /><span class="cap">Wallet and order signature</span></a>
           </div>
 
+          <div class="sec-hd" data-reveal>
+            <span class="label">The problem</span>
+            <h2 class="tt">Stop-losses fail on earnings nights. <span>So be out before the bell.</span></h2>
+          </div>
           <ul class="stats" id="heroStats" data-reveal-group aria-label="Earnings nights on Phoenix stock perps">
             <li><span class="sk" style="width:220px;height:86px"></span><span class="sk" style="width:280px;height:66px;margin-top:24px"></span></li>
             <li><span class="sk" style="width:200px;height:86px"></span><span class="sk" style="width:280px;height:66px;margin-top:24px"></span></li>
@@ -116,15 +128,92 @@
 
           <section class="howto" aria-label="How it works">
             <span class="label">How it works</span>
+            <h2 class="tt">Sign once. <span>Then sleep.</span></h2>
+            <figure class="art-fig wide" aria-hidden="true"><span class="pic"><img class="n" src="/art/how-night.webp" alt="" loading="lazy" decoding="async" /><img class="d" src="/art/how-day.webp" alt="" loading="lazy" decoding="async" /></span></figure>
             <ol class="steps how" data-reveal-group>
               <li><div class="k">01 · Schedule</div><h3>Pick the event</h3><p>Before the next earnings report, or before the weekend, on any of 52 Phoenix stock perps.</p></li>
               <li><div class="k">02 · Authorize</div><h3>Sign once</h3><p>Give a Solana program one permission: close this position. It cannot add size or touch collateral.</p></li>
-              <li class="bell"><div class="k">03 · Execute</div><h3>Sleep</h3><p>Nobody can close it early. Once the time arrives, any wallet can send the close, so it does not depend on our server.</p></li>
+              <li class="bell"><div class="k">03 · Execute</div><h3>Sleep</h3><p>Nobody can close it early. At the set time our keeper sends the close. If it is down, any wallet can send it instead.</p></li>
+          </section>
+
+          <section class="ways" aria-label="One close-only engine, four exits">
+            <span class="label">One engine · four exits</span>
+            <h2 class="tt">One close-only program. <span>Four ways out before the price moves.</span></h2>
+            <div class="ways-grid" data-reveal-group>
+              <div class="way">
+                <figure class="art-fig" aria-hidden="true"><span class="pic"><img class="n" src="/art/time-night.webp" alt="" loading="lazy" decoding="async" /><img class="d" src="/art/time-day.webp" alt="" loading="lazy" decoding="async" /></span></figure>
+                <div class="k">01 · Earnings exit · time</div>
+                <h3>Out before the bell</h3>
+                <p>Closes at 3:00 PM New York on the day of a report, an hour before the bell, using Phoenix's earnings dates. Nothing has to happen for it to run.</p>
+              </div>
+              <div class="way news">
+                <figure class="art-fig" aria-hidden="true"><span class="pic"><img class="n" src="/art/news-night.webp" alt="" loading="lazy" decoding="async" /><img class="d" src="/art/news-day.webp" alt="" loading="lazy" decoding="async" /></span></figure>
+                <div class="k">03 · News exit · World</div>
+                <h3>Out when the news lands</h3>
+                <p>Pick a yes/no market on World and the result you fear. When World settles it that way, the position closes.
+                  The program reads the result from World's market account on Solana; no feed of ours sits in between.</p>
+              </div>
+              <div class="way wkend">
+                <div class="way-vis" aria-hidden="true">
+                  <div class="wk">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span class="fri">Fri<i>3:00 PM close</i></span><span class="int">Sat</span><span class="int">Sun</span>
+                  </div>
+                  <div class="wk-key"><span>Outside prices</span><span class="int">Internal pricing</span></div>
+                </div>
+                <div class="k">02 · Weekend exit · time</div>
+                <h3>Out before the weekend</h3>
+                <p>Closes Friday at 3:00 PM New York, or the last trading day before it when Friday is a market holiday. From 8 PM Friday to 8 PM Sunday Phoenix prices stock perps from its own book, and the price can jump when outside prices return.</p>
+              </div>
+              <div class="way apps">
+                <div class="way-vis" aria-hidden="true">
+                  <div class="mock">
+                    <div class="mock-hd"><span>Perps app · positions</span><span class="tag">Concept</span></div>
+                    <div class="mock-row"><b class="num">AVGO</b><span class="num">Long · 10x</span><span class="num t3">Reports Dec 9</span></div>
+                    <div class="mock-row tog"><span>Close before earnings<small class="num">Dec 9 · 3:00 PM New York</small></span><i class="sw"></i></div>
+                  </div>
+                </div>
+                <div class="k">04 · For apps and agents</div>
+                <h3>A toggle in any perps app</h3>
+                <p>A wallet's perps screen, Phoenix itself or a trading agent can offer "Close before earnings" on top of the same program, with no server to run. The TypeScript client is in the repo; the toggle is a concept, not a partnership.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="soon" aria-label="Reporting soon on Phoenix">
+            <div class="soon-hd"><span class="label">Reporting soon · Phoenix stock perps</span><a class="cap" href="#stockCard" data-nav="protect">All 52 in Protect →</a></div>
+            <div class="soon-row" id="soonStrip"></div>
+          </section>
+
+          <section class="edge" aria-label="Who decides the close">
+            <span class="label">Who decides the close</span>
+            <h2 class="tt">The rule lives in the program, <span>not on a server.</span></h2>
+            <div class="edge-grid" data-reveal-group>
+              <div class="edge-row edge-hd" aria-hidden="true"><span class="q"></span><span class="them">Server-timed exit</span><span class="us">Standing Exit</span></div>
+              <div class="edge-row"><span class="q">Who decides it is time</span><span class="them">An operator's server holding a pre-signed order</span><span class="us">The Solana program, from the chain clock or World's market account</span></div>
+              <div class="edge-row"><span class="q">Can it close early?</span><span class="them">Yes, if the server sends it early or is compromised</span><span class="us">No. Early calls are refused on-chain</span></div>
+              <div class="edge-row"><span class="q">What the delegated right can do</span><span class="them">Whatever the signed order says</span><span class="us">One reduce-only close of that one position</span></div>
+              <div class="edge-row"><span class="q">If the sender is down</span><span class="them">Nothing is sent</span><span class="us">Any wallet can send the same close once it is due</span></div>
+            </div>
+            <p class="cap edge-note">Each refusal is a test run against Phoenix's mainnet program bytecode: <code>make verify</code>.</p>
+          </section>
+
+          <section class="nextw" aria-label="Next with World">
+            <span class="label">Next with World</span>
+            <h2 class="tt">Every World market <span>can be an exit for a trader.</span></h2>
+            <figure class="art-fig wide" aria-hidden="true"><span class="pic"><img class="n" src="/art/world-night.webp" alt="" loading="lazy" decoding="async" /><img class="d" src="/art/world-day.webp" alt="" loading="lazy" decoding="async" /></span></figure>
+            <ol class="nextw-grid" data-reveal-group>
+              <li><span class="n">01</span><h3>Earnings questions</h3><p>When World lists questions like "Will NVDA beat estimates?", a News exit closes on the report's result, not only the clock.</p></li>
+              <li><span class="n">02</span><h3>Macro questions</h3><p>"Will the Fed cut?" or "Will CPI print above 3%?" closing any of the 52 stock perps or a SOL perp.</p></li>
+              <li><span class="n">03</span><h3>Exit on the odds</h3><p>Close when a World market's price passes a level you set, such as 70% for NO, before it settles.</p></li>
+              <li><span class="n">04</span><h3>Pick markets by name</h3><p>Search World's markets inside Protect once we have World API access, instead of pasting an address.</p></li>
             </ol>
+            <p class="cap nextw-note">Our plans, not announcements by World. Each depends on World listing those markets or granting API access.</p>
           </section>
 
           <div class="closing" data-reveal>
-            <h2 class="h1">See the close run on a local copy of Solana mainnet.</h2>
+            <span class="label">Mainnet copy today, mainnet next</span>
+            <h2 class="tt">See the close run <span>on a local copy of Solana mainnet.</span></h2>
+            <p class="stage">Today: Phoenix's real mainnet program and markets, copied locally, with play money. Next: the program on mainnet, after an audit.</p>
             <div class="closing-act">
               <a class="btn txt" href="#stockCard" data-nav="protect">Open Protect workspace →</a>
               <a class="btn sec" href="#forkCard" data-nav="proof">Watch the 7-step run</a>
@@ -138,7 +227,7 @@
         <div class="wrap">
           <div class="phead">
             <span class="label">Upcoming earnings · select a Phoenix stock perp</span>
-            <span class="cap num">52 markets · Dates from Phoenix</span>
+            <span class="cap num" id="stocksSource">52 markets · Dates from Phoenix</span>
           </div>
           <div class="strip-box">
             <div class="strip" id="calendarStrip" aria-busy="true">
@@ -178,6 +267,14 @@
                 <span class="field sel"><i class="lg" id="stockLogo" aria-hidden="true"></i><select id="stock" aria-label="Stock"></select><i class="chev" aria-hidden="true"></i></span>
               </label>
               <div class="fl">
+                <span class="cap">Exit type</span>
+                <div class="seg" id="exitKind" role="group" aria-label="Exit type">
+                  <button type="button" data-kind="time" class="on">Time exit</button>
+                  <button type="button" data-kind="news">News exit</button>
+                </div>
+              </div>
+              <div id="timeExit">
+              <div class="fl">
                 <span class="cap">Close before</span>
                 <div class="seg" id="event" role="group" aria-label="Close before">
                   <button type="button" data-event="earnings" class="on">Earnings</button>
@@ -195,11 +292,44 @@
                 </div>
                 <p class="small" id="closeLine">Loading Phoenix schedule…</p>
               </div>
+              <details class="guard"><summary>What the program enforces</summary>
               <ul class="guar">
                 <li>Closes the full position at the set time, 3:00 PM New York. No price trigger involved.</li>
                 <li><span>Sends only a Phoenix <code>ReduceOnly</code> order. It cannot add size or move collateral.</span></li>
-                <li>Early calls are refused on-chain. After the time, any wallet can trigger it.</li>
+                <li>Early calls are refused on-chain. At the time our keeper sends the close, and any wallet can if it is down.</li>
+                <li class="lim">Limits: one plan per Phoenix trader account. The close is priced at most 0.5% from the mark, so on a very fast move it can fill only part; the plan stays triggered and the keeper sends the rest.</li>
               </ul>
+              </details>
+              </div>
+              <div id="newsExit" hidden>
+                <div class="fl">
+                  <span class="cap">Open World markets · read from mainnet</span>
+                  <div class="wmarkets" id="newsPick" role="group" aria-label="Open World markets" hidden></div>
+                </div>
+                <label class="fl">
+                  <span class="cap">World market · yes/no question on Solana</span>
+                  <span class="field"><input id="newsAddr" type="text" spellcheck="false" autocomplete="off" placeholder="Pick one above or paste a World market address" aria-label="World market address" /></span>
+                </label>
+                <div class="fl">
+                  <span class="cap">Close if World settles it</span>
+                  <div class="seg" id="newsWant" role="group" aria-label="Close if World settles it">
+                    <button type="button" data-want="yes">YES</button>
+                    <button type="button" data-want="no" class="on">NO</button>
+                  </div>
+                </div>
+                <div class="newscheck" id="newsCheck" aria-live="polite">
+                  <p class="small">Paste the address of an open World yes/no market; it is checked against Solana mainnet here.
+                    World lists no stock or earnings questions yet. The Mainnet copy tab runs this exit on World's SOL 5-minute Up/Down market.</p>
+                </div>
+                <details class="guard"><summary>What the program enforces</summary>
+                <ul class="guar">
+                  <li>Closes the full position once World settles the market on the result you pick. Any other result leaves it open.</li>
+                  <li><span>Sends the same Phoenix <code>ReduceOnly</code> order. It cannot add size or move collateral.</span></li>
+                  <li>The program reads the result from World's own market account and checks it belongs to World's program. Before it settles, calls are refused on-chain.</li>
+                  <li class="lim">Limits: one plan per Phoenix trader account, and the same 0.5% price cap on the close.</li>
+                </ul>
+                </details>
+              </div>
               <div class="sign" id="solflareCard">
                 <button class="btn pri full" id="solflareConnect" type="button"><img src="/logos/brand/solflare-icon.svg" alt="" />Connect Solflare to sign order</button>
                 <button class="btn pri full" id="solflareSign" type="button" hidden>Sign this standing order as a message</button>
@@ -209,14 +339,14 @@
                 <div id="solflareOut"></div>
                 <div id="solflareSigned"></div>
               </div>
-              <p class="cap sim-note">Simulation only — nothing here places a live mainnet order. See the live local mainnet-copy close in Mainnet Proof.</p>
+              <p class="cap sim-note">Simulation only — nothing here places a live mainnet order. See the live local mainnet-copy close in the Mainnet copy tab.</p>
             </aside>
           </section>
         </div>
       </div>
 
-      <!-- ============ VIEW 3: MAINNET PROOF ============ -->
-      <div class="view-panel" data-view="proof" role="tabpanel" aria-label="Mainnet Proof" hidden>
+      <!-- ============ VIEW 3: MAINNET COPY ============ -->
+      <div class="view-panel" data-view="proof" role="tabpanel" aria-label="Mainnet copy" hidden>
         <div class="wrap">
           <div class="pgrid">
             <section id="forkCard" class="fork is-offline">
@@ -238,6 +368,7 @@
               <div class="runbar">
                 <button class="btn pri" id="forkPlay" type="button" disabled>Play full run · ~60s</button>
                 <span class="cap">Or click each step individually</span>
+                <p class="cap keeperline" id="keeperLine" hidden></p>
                 <div class="track" aria-hidden="true">
                   <span class="lbl" style="left:0">authorized</span><span class="lbl c-bell" style="right:0">bell · 45s</span>
                   <i class="fill" id="forkFill"></i><i class="b"></i>
@@ -259,13 +390,34 @@
               <div class="real">
                 <h2 class="h2">What is real</h2>
                 <ul class="blist ok">
-                  <li>Live Phoenix prices, Nasdaq earnings dates, and six-month overnight price history.</li>
+                  <li>Live Phoenix prices and earnings dates (past report dates from Nasdaq), and six-month overnight price history.</li>
                   <li>The Solana program: written in Rust and tested directly against Phoenix's mainnet bytecode.</li>
                   <li>The rule engine: this page runs the same compiled Rust rules (via WebAssembly) that run on-chain.</li>
+                  <li>World market results: real World mainnet market accounts, read by the program at World's documented layout.</li>
                 </ul>
               </div>
             </div>
           </div>
+
+          <section class="fork newsrun" id="newsCard" aria-label="News exit on a real World market">
+            <div class="fork-pills">
+              <span class="pill dusk" id="newsPill" role="status"><i class="dot" aria-hidden="true"></i>Checking local fork…</span>
+              <span class="pill">Real World market, copied from mainnet</span>
+            </div>
+            <h2 class="h1">News exit on a real World market</h2>
+            <p class="lead fork-lead">
+              Two play-money traders hold opposite SOL perps on Phoenix, and both set a News exit on the same World
+              "SOL Up or Down" 5-minute market. The long closes if it settles NO, the short if it settles YES. Once World settles
+              it on mainnet, the settled account is copied into the local copy and a keeper bot sends both exits. Only the one
+              that matches closes.
+            </p>
+            <div class="runbar">
+              <button class="btn pri" id="newsPlay" type="button" disabled>Run on the next World SOL window · ~5 min</button>
+              <span class="cap" id="newsMarket"></span>
+            </div>
+            <div class="ntraders" id="newsTraders"></div>
+            <ol class="nlog" id="newsLog"></ol>
+          </section>
 
           <div class="simrow" data-reveal>
             <h2 class="h2">What is simulated</h2>
@@ -275,6 +427,7 @@
               <li>Practice checks use each period's closing mark price; on-chain checks take the median of three samples.</li>
               <li>Funding payments and price slippage are excluded from historical estimates.</li>
               <li>On the mainnet copy, wallet funds and Phoenix trading permission are provisioned locally. On real Phoenix, Phoenix approves traders itself.</li>
+              <li>World's program does not run on the copy: each World market account is copied in from mainnet, before and after World settles it.</li>
             </ul>
           </div>
 
@@ -374,12 +527,13 @@
       <footer class="ftr site-footer" aria-label="Technology credits">
         <div class="wrap">
           <div class="row">
-            <a class="brand" href="#overview" data-nav="overview"><img src="/brand/brand-mark.svg" alt="" width="22" height="22" />Standing Exit</a>
+            <a class="brand" href="#overview" data-nav="overview"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M9.1 3.48A9 9 0 0 0 9.1 20.52" stroke="currentColor" stroke-width="1.8"/><path d="M14.9 3.48A9 9 0 0 1 14.9 20.52" stroke="currentColor" stroke-width="1.8" stroke-opacity=".34"/><path d="M9.1 7.28A5.4 5.4 0 0 0 9.1 16.72" stroke="currentColor" stroke-width="1.15" stroke-opacity=".52"/><rect x="11.1" y="2" width="1.8" height="20" rx=".25" fill="#F0B84D"/></svg>Standing Exit</a>
             <div class="logos">
-              <a href="https://solana.com" target="_blank" rel="noreferrer"><img class="w-sol" src="/logos/brand/solana-word.svg" alt="Solana" /></a>
-              <a href="https://www.phoenix.trade" target="_blank" rel="noreferrer"><img class="w-phx" src="/logos/brand/phoenix-word.svg" alt="Phoenix" /></a>
-              <a href="https://www.helius.dev" target="_blank" rel="noreferrer"><img src="/logos/brand/helius-word.svg" alt="Helius" /></a>
-              <a href="https://solflare.com" target="_blank" rel="noreferrer"><img class="w-sfl" src="/logos/brand/solflare-word.svg" alt="Solflare" /></a>
+              <a href="https://solana.com" target="_blank" rel="noreferrer"><img class="w-sol" src="/logos/brand/solana-word.svg" data-day="/logos/brand/solana-word-day.svg" alt="Solana" /></a>
+              <a href="https://www.phoenix.trade" target="_blank" rel="noreferrer"><img class="w-phx" src="/logos/brand/phoenix-word.svg" data-day="/logos/brand/phoenix-word-day.svg" alt="Phoenix" /></a>
+              <a href="https://www.helius.dev" target="_blank" rel="noreferrer"><img src="/logos/brand/helius-word.svg" data-day="/logos/brand/helius-word-day.svg" alt="Helius" /></a>
+              <a href="https://world.xyz" target="_blank" rel="noreferrer"><img class="w-wld" src="/logos/brand/world-word-night.png" data-day="/logos/brand/world-word-day.png" alt="World" /></a>
+              <a href="https://solflare.com" target="_blank" rel="noreferrer"><img class="w-sfl" src="/logos/brand/solflare-word.svg" data-day="/logos/brand/solflare-word-day.svg" alt="Solflare" /></a>
             </div>
           </div>
           <div class="row row2">
@@ -399,7 +553,7 @@
       <a href="#overview" data-nav="overview" data-mtab="overview" class="on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6V17h-4.5v-4.5h-5V17H3z"/></svg>Overview</a>
       <a href="#protect" data-nav="protect" data-mtab="protect"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16.5 5v5c0 3.6-2.7 6.4-6.5 7.5C6.200 16.4 3.500 13.600 3.500 10V5z"/></svg>Protect</a>
       <a href="#proof" data-nav="proof" data-mtab="proof"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.500 4 4 8-9"/></svg>Proof</a>
-      <a href="#replay" data-nav="replay" data-mtab="replay"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9m4 7V4m4 12v-5m4 5V7"/></svg>Replay</a>
+      <a href="#replay" data-nav="replay" data-mtab="replay" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9m4 7V4m4 12v-5m4 5V7"/></svg>Replay</a>
     </nav>
 
     <script type="module" src="/src/main.ts"></script>

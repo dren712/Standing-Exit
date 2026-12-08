@@ -25,6 +25,8 @@ pub enum Refusal {
     /// No rule has been met.
     RuleNotMet = 109,
     SwapNotLocked = 110,
+    /// The account is not a market of World's prediction-market program and authority.
+    NotWorld = 111,
 }
 
 impl From<Refusal> for ProgramError {

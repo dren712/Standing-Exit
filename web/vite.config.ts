@@ -1,7 +1,30 @@
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineConfig } from "vite";
+import { listMarkets } from "./api/world-markets";
+
+/** Serves web/api/world-markets.ts in `vite` and `vite preview`, as Vercel does in production. */
+const worldMarkets = (req: IncomingMessage, res: ServerResponse): void => {
+  void req;
+  void listMarkets()
+    .catch(() => [])
+    .then((markets) => {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ markets }));
+    });
+};
 
 export default defineConfig({
+  plugins: [
+    {
+      name: "world-markets-api",
+      configureServer(server) {
+        server.middlewares.use("/api/world-markets", worldMarkets);
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use("/api/world-markets", worldMarkets);
+      },
+    },
+  ],
   server: {
     proxy: {
       "/fork-api": {

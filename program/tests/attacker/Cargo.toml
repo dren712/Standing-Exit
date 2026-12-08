@@ -1,0 +1,26 @@
+# Test-only program: stands in for Phoenix when a caller passes the wrong
+# program account to `act`, and replays the plan's signature into the real
+# Phoenix program with an order that is not reduce-only. Never deployed.
+[package]
+edition = "2024"
+name    = "standing-exit-attacker"
+publish = false
+version = "0.1.0"
+
+[lib]
+crate-type = ["cdylib"]
+test       = false
+
+[workspace]
+
+[dependencies]
+indexmap = "=2.14.2"
+phoenix-rise = { path = "../../../../rise-public/rust/sdk", default-features = false, features = ["cpi"] }
+pinocchio = "0.9.3"
+proc-macro-crate = "=3.4.0"
+toml_parser = "=1.0.6"
+zeroize = "=1.8.2"
+
+[lints.rust.unexpected_cfgs]
+check-cfg = ['cfg(target_os, values("solana"))']
+level     = "allow"

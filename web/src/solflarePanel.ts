@@ -1,5 +1,6 @@
 // Solflare: connect, read the wallet's real Phoenix account (read-only), and sign a standing-order
 // intent as a message. Nothing here sends a transaction.
+import { exitKind, exitWhen } from "./newsExit";
 const API = "https://perp-api.phoenix.trade";
 
 interface SolflareProvider {
@@ -42,13 +43,13 @@ export async function fetchAccount(authority: string): Promise<PhoenixAccount> {
   return parseAccount((await res.json()) as StateBody);
 }
 
-export function intentText(wallet: string, symbol: string, closeNy: string, origin: string, issued: string): string {
+export function intentText(wallet: string, symbol: string, when: string, origin: string, issued: string): string {
   return [
     `${origin} standing-order intent (not a transaction)`,
     `Wallet: ${wallet}`,
     `Market: ${symbol} perp on Phoenix`,
     `Action: close the full position, reduce-only`,
-    `When: ${closeNy}`,
+    `When: ${when}`,
     `Limits: cannot open or increase a position, cannot move collateral`,
     `Issued: ${issued}`,
   ].join("\n");
@@ -79,8 +80,7 @@ async function signIntent(provider: SolflareProvider, out: HTMLElement): Promise
   const wallet = provider.publicKey;
   if (!wallet) return;
   const symbol = (document.getElementById("stock") as HTMLSelectElement).value;
-  const closeNy = document.getElementById("closeNy")?.textContent ?? "";
-  const text = intentText(wallet.toString(), symbol, closeNy, location.host, new Date().toISOString());
+  const text = intentText(wallet.toString(), symbol, exitWhen(), location.host, new Date().toISOString());
   const message = new TextEncoder().encode(text);
   const signed = await provider.signMessage(message, "utf8");
   const signature = signed instanceof Uint8Array ? signed : signed.signature;
@@ -98,18 +98,24 @@ const SAMPLE_WALLET = "Sample wallet (no wallet connected)";
 function sampleHtml(): string {
   const select = document.getElementById("stock") as HTMLSelectElement;
   const closeNy = document.getElementById("closeNy")?.textContent ?? "";
+  const news = exitKind() === "news";
   const scheduled = !document.getElementById("closeTimes")?.hidden;
-  if (!scheduled) return `<p>Phoenix lists no upcoming report for ${esc(select.value)}. Pick "Weekend" or another stock.</p>`;
-  const text = intentText(SAMPLE_WALLET, select.value, closeNy, location.host, new Date().toISOString());
+  if (!news && !scheduled) return `<p>Phoenix lists no upcoming report for ${esc(select.value)}. Pick "Weekend" or another stock.</p>`;
+  const text = intentText(SAMPLE_WALLET, select.value, exitWhen(), location.host, new Date().toISOString());
+  const want = document.querySelector<HTMLButtonElement>("#newsWant button.on")?.dataset.want === "yes" ? "YES" : "NO";
+  const steps = news
+    ? `<li>Until World settles the market, any attempt to close is refused on-chain.</li>
+      <li>If it settles ${want}, our keeper sends the close; any wallet can if the keeper is down. Any other result leaves the position open.</li>`
+    : `<li>Until ${esc(closeNy)}, any attempt to close is refused on-chain.</li>
+      <li>After that, our keeper sends the close; any wallet can if the keeper is down. The position goes to zero and the order ends.</li>`;
   return `<p class="sample-tag">Sample · play position · not signed</p>
     <ul class="plain"><li><b>${esc(select.value)}</b> long, sample position on Phoenix</li></ul>
     <pre class="intent">${esc(text)}</pre>
     <ol class="next">
       <li>With Solflare, you sign this text once. It is a message, not a transaction.</li>
-      <li>Until ${esc(closeNy)}, any attempt to close is refused on-chain.</li>
-      <li>After that, any wallet can send the close. The position goes to zero and the order ends.</li>
+      ${steps}
     </ol>
-    <a class="btn txt" href="#forkCard" data-nav="proof">Watch this close run on a mainnet copy →</a>`;
+    <a class="btn txt" href="${news ? "#newsCard" : "#forkCard"}" data-nav="proof">Watch this close run on a mainnet copy →</a>`;
 }
 
 export function mountSample(button: HTMLButtonElement, out: HTMLElement): void {
@@ -121,6 +127,7 @@ export function mountSample(button: HTMLButtonElement, out: HTMLElement): void {
   const refresh = () => out.innerHTML && setTimeout(show, 0);
   document.getElementById("stock")?.addEventListener("change", refresh);
   document.getElementById("event")?.addEventListener("click", refresh);
+  document.getElementById("exitKind")?.addEventListener("exitchange", refresh);
 }
 
 export function mountSolflarePanel(connectBtn: HTMLButtonElement, signBtn: HTMLButtonElement, out: HTMLElement, signedOut: HTMLElement): void {

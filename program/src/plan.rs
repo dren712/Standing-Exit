@@ -9,6 +9,8 @@ pub const ACTIVE: u8 = 1;
 /// A rule was met; the close has not been sent yet. Set once, never unset.
 pub const TRIGGERED: u8 = 2;
 pub const CLOSED: u8 = 3;
+/// Reason code for a close triggered by a settled World market.
+pub const NEWS: u8 = 4;
 
 #[repr(C)]
 pub struct Plan {
@@ -26,18 +28,22 @@ pub struct Plan {
     pub status: u8,
     pub long: u8,
     pub time_done: u8,
-    /// 0 none, 1 time rule, 2 level rule, 3 scheduled close.
+    /// 0 none, 1 time rule, 2 level rule, 3 scheduled close, 4 news exit.
     pub reason: u8,
     pub reading_judged: u8,
     pub bump: u8,
-    pub _pad: [u8; 2],
+    /// News exit: 0 off, 1 close when the World market settles YES, 2 when it settles NO.
+    pub news_on: u8,
+    pub _pad: u8,
     pub closed_ts: i64,
     pub closed_ticks: u64,
     pub close_at_ts: i64,
+    /// News exit: the World prediction market whose result closes the position.
+    pub news_market: [u8; 32],
 }
 
 impl Plan {
-    pub const LEN: usize = 200;
+    pub const LEN: usize = 232;
 
     /// Borrow a plan this program owns. The caller has checked the address.
     pub fn load<'a>(account: &'a AccountInfo, program_id: &[u8; 32]) -> Result<&'a mut Self, ProgramError> {
