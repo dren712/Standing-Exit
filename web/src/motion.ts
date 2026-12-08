@@ -4,13 +4,17 @@ const still = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matc
 function countUp(el: HTMLElement): void {
   const end = Number(el.dataset.count);
   if (!Number.isFinite(end) || still()) return;
+  const final = el.textContent ?? "";
+  const from = Number(el.dataset.from ?? 0);
+  const digits = Number(el.dataset.decimals ?? 0);
   const prefix = el.dataset.prefix ?? "";
   const suffix = el.dataset.suffix ?? "";
+  el.setAttribute("aria-label", final);
   const t0 = performance.now();
   const step = (t: number) => {
-    const p = Math.min(1, (t - t0) / 900);
-    const eased = 1 - Math.pow(1 - p, 4);
-    el.textContent = `${prefix}${Math.round(end * eased)}${suffix}`;
+    const p = Math.min(1, (t - t0) / 1400);
+    const v = from + (end - from) * (1 - Math.pow(1 - p, 4));
+    el.textContent = p < 1 ? `${v < 0 ? "−" : ""}${prefix}${Math.abs(v).toFixed(digits)}${suffix}` : final;
     if (p < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -89,6 +93,7 @@ export function mountMotion(): void {
       const box = el.getBoundingClientRect();
       if (arrived && box.height > 0 && box.top < innerHeight && box.bottom > 0) {
         el.classList.add("is-in", "rv-now");
+        for (const n of el.querySelectorAll<HTMLElement>("[data-count]")) countUp(n);
         continue;
       }
       [...el.children].forEach((c, i) => {

@@ -2,7 +2,7 @@
 
 /* ---- tokens ---- */
 .se{
-  --ease-drawer:cubic-bezier(.32,.72,0,1);   /* sheets */
+  --ease-drawer:var(--ease);                  /* sheets */
   --t-press:140ms;                            /* press feedback: 100–160ms */
   --t-move:240ms;                             /* on-screen UI movement stays under 300ms */
   --t-sheet:420ms;

@@ -7,9 +7,9 @@
   --dusk:#8E9BFF; --dusk-soft:rgba(142,155,255,.12);
   --rise:#3FCF9A; --rise-soft:rgba(63,207,154,.12);
   --fall:#FF6B6B; --fall-soft:rgba(255,107,107,.12);
-  --serif:'Newsreader',Georgia,serif; --sans:'DM Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --serif:'Source Serif 4',Georgia,serif; --sans:'Hanken Grotesk',system-ui,sans-serif; --mono:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'JetBrains Mono',monospace;
   --r-1:6px; --r-2:10px; --r-3:16px; --r-pill:999px;
-  --ease-out:cubic-bezier(.16,1,.3,1); --ease-io:cubic-bezier(.65,0,.35,1); --ease-std:cubic-bezier(.2,0,0,1);
+  --ease:cubic-bezier(.2,.8,.2,1); --ease-out:var(--ease); --ease-io:var(--ease); --ease-std:var(--ease);
   --t-press:90ms; --t-fast:140ms; --t-base:220ms; --t-move:320ms; --t-reveal:560ms; --t-draw:900ms;
   background:var(--night); color:var(--paper); font:400 15px/1.55 var(--sans);
   -webkit-font-smoothing:antialiased; font-feature-settings:"ss01";
@@ -120,7 +120,6 @@
 .se .hero .scrim{position:absolute;inset:0;background:linear-gradient(90deg,var(--night) 0%,rgba(7,9,14,.86) 34%,rgba(7,9,14,0) 62%),linear-gradient(180deg,rgba(7,9,14,.82) 0%,rgba(7,9,14,.5) 8%,rgba(7,9,14,0) 24%,rgba(7,9,14,0) 70%,var(--night) 100%)}
 .se .hero .copy{position:absolute;left:120px;top:176px;width:940px}
 .se .hero .eyebrow{font:500 14px/1 var(--sans);color:var(--text-2);display:flex;align-items:center;gap:12px;margin-bottom:36px}
-.se .hero .eyebrow::before{content:"";width:28px;height:1px;background:var(--bell)}
 .se .hero .lead{margin-top:36px;width:520px}
 .se .hero .cta{display:flex;align-items:center;gap:28px;margin-top:44px}
 .se .hero .bellcap{position:absolute;left:calc(74.2% + 18px);top:108px;font:400 12px/1.5 var(--mono);color:var(--bell)}
@@ -302,7 +301,6 @@
 .se .hero .lead{max-width:300px}
 .se .hero .eyebrow{max-width:300px;line-height:1.3}
 .se .hero .eyebrow{font-size:13px;margin-bottom:24px;gap:10px}
-.se .hero .eyebrow::before{width:18px}
 .se .hero .lead{width:auto;margin-top:24px;color:#C9CED8}
 .se .hero .cta{flex-direction:column;align-items:stretch;gap:18px;margin-top:32px}
 .se .hero .cta .btn.txt{align-self:flex-start}

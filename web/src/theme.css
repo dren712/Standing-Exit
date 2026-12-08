@@ -58,7 +58,7 @@ html[data-theme=light] .se .themeb .sun{display:block}
   transform:scale(1.04);transition:opacity .4s ease;will-change:transform}
 .se .art-fig img.d,html[data-theme=light] .se .art-fig img.n{opacity:0;visibility:hidden}
 html[data-theme=light] .se .art-fig img.d{opacity:1;visibility:visible}
-.se .art-fig .pic{position:absolute;inset:0;clip-path:inset(0 0 100% 0);transition:clip-path 1s cubic-bezier(.77,0,.175,1)}
+.se .art-fig .pic{position:absolute;inset:0;clip-path:inset(0 0 100% 0);transition:clip-path 1s var(--ease)}
 .se .art-fig.is-in .pic{clip-path:inset(0 0 0 0)}
 .se .way{overflow:hidden}
 .se .way .art-fig{margin:-40px -40px 28px;aspect-ratio:16/10;
@@ -79,3 +79,79 @@ html[data-theme=light] .se .art-fig img.d{opacity:1;visibility:visible}
 .se img.w-wld{filter:saturate(.35)!important}
 .se .built .bcell:hover img.w-wld,.se .ftr .logos a:hover img.w-wld,.se .marks a:hover img.w-wld{filter:none!important}
 @media (hover:none){.se .built .bcell:hover img.w-wld,.se .ftr .logos a:hover img.w-wld{filter:saturate(.35)!important}}
+
+/* ===== Visual system: one curve, tabular numbers, glass, per-stock tint ===== */
+@property --brand{syntax:'<color>';inherits:true;initial-value:#7C8496}
+.se{
+  --glass-bg:linear-gradient(180deg,rgb(18 23 35/.6),rgb(12 16 24/.82));
+  --glass-top:rgb(255 255 255/.1); --glass-edge:rgb(236 231 218/.08); --glass-spec:rgb(255 255 255/.06);
+  --glass-drop:0 40px 80px -48px rgb(0 0 0/.9);
+  --brand-mix:16%;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme=light] .se{
+  --glass-bg:linear-gradient(180deg,rgb(251 248 242/.7),rgb(251 248 242/.9));
+  --glass-top:rgb(255 255 255/.9); --glass-edge:rgb(28 23 14/.09); --glass-spec:rgb(255 255 255/.55);
+  --glass-drop:0 30px 60px -40px rgb(60 45 20/.28);
+  --brand-mix:10%;
+}
+.se .grain{opacity:.07}
+.se :is(h1,h2,h3,.display,.h1,.h2,.tt,.fig){text-wrap:balance}
+.se :is(p,.lead){text-wrap:pretty}
+
+/* press: one scale for every control */
+.se :is(.seg button,.themeb,.wallet,.ec,.wm,.soon-c,.btn){touch-action:manipulation}
+.se :is(.themeb,.wallet){transition:transform var(--t-press) var(--ease),background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
+.se :is(.seg button,.themeb,.wallet,.ec,.wm,.soon-c,.btn):not(:disabled):active{transform:scale(.97)}
+
+/* floating pill header: clear over the hero, solid glass once scrolled */
+.se .hdr{position:sticky;top:8px;height:56px;width:min(calc(100% - 24px),1440px);margin:8px auto 0;padding:0 8px 0 20px;
+  border:1px solid var(--glass-edge);border-radius:var(--r-pill);background:rgb(12 16 24/.7);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:inset 0 1px 0 var(--glass-top),0 18px 40px -28px rgb(0 0 0/.8);
+  transition:background-color var(--t-base) var(--ease),border-color var(--t-base) var(--ease),box-shadow var(--t-base) var(--ease)}
+/* Overview keeps the hero under the pill after scroll too, so the page does not jump when the pill turns solid. */
+.se .hdr:has(+ main[data-active-view=overview]){margin-bottom:-64px}
+.se .hdr.over{position:sticky;top:8px;margin-bottom:-64px;background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme=light] .se .hdr{background:rgb(251 248 242/.74);box-shadow:inset 0 1px 0 var(--glass-top),0 16px 36px -28px rgb(60 45 20/.4)}
+html[data-theme=light] .se .hdr.over{background:transparent;box-shadow:none}
+.se .hdr .tab-ind{border-radius:2px}
+@media (max-width:768px){
+  .se .hdr{top:6px;height:46px;width:calc(100% - 16px);margin-top:6px;padding:0 6px 0 14px}
+  .se .hdr.over,.se .hdr:has(+ main[data-active-view=overview]){top:6px;margin-bottom:-52px}
+}
+
+/* glass recipe: blur + saturate, 1px top highlight, a soft light that follows the pointer (--mx/--my) */
+.se :is(.mock,.way,.who-grid article){box-shadow:inset 0 1px 0 var(--glass-top)}
+.se :is(.mock,.who-grid article){background-image:radial-gradient(70% 40% at var(--mx,15%) var(--my,-10%),var(--glass-spec),transparent 60%)}
+.se .ticket{isolation:isolate;border-color:var(--glass-edge);
+  background:radial-gradient(70% 40% at var(--mx,15%) var(--my,-10%),var(--glass-spec),transparent 60%),
+    radial-gradient(120% 45% at 100% 0%,color-mix(in oklab,var(--brand) var(--brand-mix),transparent),transparent 70%),var(--glass-bg);
+  box-shadow:inset 0 1px 0 var(--glass-top),inset 0 0 0 1px var(--glass-edge),var(--glass-drop),0 0 90px -50px color-mix(in oklab,var(--brand) 55%,transparent)}
+@media (min-width:769px){.se .ticket{-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}}
+
+/* Protect takes the selected stock's colour as an ambient tint; actions keep the bell accent */
+.se .view-panel[data-view=protect]{background:radial-gradient(56% 520px at 80% 0%,color-mix(in oklab,var(--brand) var(--brand-mix),transparent),transparent 72%) no-repeat;transition:--brand .6s var(--ease)}
+.se .ec.on{border-color:color-mix(in oklab,var(--brand) 45%,var(--line-2));background:color-mix(in oklab,var(--brand) 7%,var(--deep))}
+.se #stockHead .lg{box-shadow:0 0 0 1px color-mix(in oklab,var(--brand) 40%,transparent),0 10px 30px -12px color-mix(in oklab,var(--brand) 60%,transparent)}
+
+/* live dot pulses; it turns amber and stops when prices go stale */
+.se .pill .dot{position:relative}
+.se .pill.dusk .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;animation:vs-ping 1.8s var(--ease) infinite}
+.se .pill.stale{color:var(--bell);border-color:color-mix(in oklab,var(--bell) 35%,transparent);background:var(--bell-soft)}
+@keyframes vs-ping{to{transform:scale(2.6);opacity:0}}
+
+/* colour discipline: the bell accent is for the primary action and the exit time */
+.se .soon-c .d{color:var(--text-2)}
+.se .edge-hd .us{color:var(--paper)}
+
+/* logos stay crisp in the day theme */
+html[data-theme=light] .se .built img{opacity:.9}
+html[data-theme=light] .se .ftr img{opacity:.88}
+@media (hover:none){html[data-theme=light] .se .built .bcell:hover img{opacity:.9} html[data-theme=light] .se .ftr .logos a:hover img{opacity:.88}}
+
+@media (prefers-reduced-motion:reduce){
+  .se .pill.dusk .dot::after{animation:none;display:none}
+  .se .view-panel[data-view=protect]{transition:none}
+  .se :is(.seg button,.themeb,.wallet,.ec,.wm,.soon-c,.btn):not(:disabled):active{transform:none}
+}

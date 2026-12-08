@@ -31,7 +31,7 @@ export function createPriceChart(el: HTMLElement, onPick: (time: number) => void
       textColor: "#7C8496",
       attributionLogo: false,
       fontSize: 12,
-      fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+      fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace",
     },
     grid: {
       vertLines: { color: "rgba(233, 228, 214, 0.05)" },

@@ -102,7 +102,7 @@
 .se .soon-hd a{color:var(--text-2);text-decoration:none}
 .se .soon-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:20px}
 .se .soon-row:empty{display:none}
-.se .soon-c{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;color:var(--text-2);text-decoration:none;transition:border-color .2s cubic-bezier(.23,1,.32,1),transform .16s cubic-bezier(.23,1,.32,1)}
+.se .soon-c{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;color:var(--text-2);text-decoration:none;transition:border-color .2s var(--ease),transform .16s var(--ease)}
 .se .soon-c b{color:var(--paper)}
 .se .soon-c .d{font:500 12px/1 var(--mono);color:var(--bell)}
 .se .soon-c .cap{grid-column:1/-1}

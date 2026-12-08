@@ -1,4 +1,5 @@
 import { setRow } from "./loader";
+import { tintFor } from "./brand";
 import { calendarHtml, clockLabel, closeLine, countdown, type EarningsMinute, type EarningsNights, type Event, heroStatsHtml, logoHtml, nightsHtml, soonHtml, stockHeadHtml, stopCaseHtml } from "./stockView";
 import { clampCloseMin, DEFAULT_CLOSE_MIN, etToUnix, fetchGaps, fetchStocks, marketStats, stocksSource, type Gaps, type Stock } from "./stocks";
 
@@ -195,6 +196,8 @@ function renderProtect(data: Data, select: HTMLSelectElement, view: View): void 
   $("closeLocal").textContent = line.local ?? "—";
   $("closeTimes").hidden = !line.at;
   $("protectBarTime").textContent = line.ny ?? "No scheduled report";
+  const panel = document.querySelector<HTMLElement>('.view-panel[data-view="protect"]');
+  if (panel && stock.symbol !== "SOL") tintFor(panel, stock.symbol);
   if (stock.symbol !== view.symbol) {
     view.symbol = stock.symbol;
     view.leverage = stock.maxLeverage;

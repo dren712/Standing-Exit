@@ -21,8 +21,11 @@ import type { PlanSpec } from "./sim";
 import { mountSample, mountSolflarePanel } from "./solflarePanel";
 import { mountStockPanel } from "./stockPanel";
 import { mountTheme } from "./theme";
+import { mountSurface } from "./surface";
 import { mountIntegrate } from "./integrate";
 import { mountArtFlow } from "./artFlow";
+import { mountFlow } from "./flow";
+import { mountGlass } from "./glass";
 import { loadPlans, savePlans } from "./store";
 import { feeLine, happenLines, outcomeLine, plansHtml, replayTable } from "./views";
 
@@ -117,8 +120,8 @@ function renderMode(live: boolean): void {
   const stale = live && feed.lastOk > 0 && Date.now() - feed.lastOk > STALE_MS;
   const mins = Math.max(1, Math.round((Date.now() - feed.lastOk) / 60_000));
   const mode = $("mode");
-  mode.className = `pill ${stale ? "" : "dusk"}`.trim();
-  mode.innerHTML = stale ? `Last update ${mins} min ago` : live ? '<i class="dot" style="margin:0" aria-hidden="true"></i>Live' : `Replaying from ${clock(state.picked! + PERIOD_SECS)}`;
+  mode.className = `pill ${stale ? "stale" : "dusk"}`;
+  mode.innerHTML = stale ? `<i class="dot" style="margin:0" aria-hidden="true"></i>Last update ${mins} min ago` : live ? '<i class="dot" style="margin:0" aria-hidden="true"></i>Live' : `Replaying from ${clock(state.picked! + PERIOD_SECS)}`;
   $("modeHint").hidden = !live;
   $("back").hidden = live;
   $("price").classList.toggle("is-stale", stale);
@@ -331,8 +334,11 @@ async function main(): Promise<void> {
   wireWalletChip(go);
   document.addEventListener("stocksready", (e) => wireMarkets((e as CustomEvent<Stock[]>).detail), { once: true });
   mountTheme();
+  mountSurface();
   mountIntegrate();
   mountArtFlow();
+  mountFlow();
+  mountGlass($("ticket"));
   void mountStockPanel(DEFAULT_SYMBOL);
   mountSolflarePanel(
     $("solflareConnect") as HTMLButtonElement,

@@ -282,20 +282,20 @@ export function heroStatsHtml(m: MarketStats, e?: EarningsNights, minute?: Earni
   const nights = m.nights.toLocaleString("en-US");
   const whole = (v: number): number => Math.round(v * 100);
   const first = e
-    ? `<li><div class="fig" data-count="${Math.round(e.medianEarnings / e.medianOther)}" data-suffix="x">${Math.round(e.medianEarnings / e.medianOther)}x</div>
+    ? `<li><div class="fig" data-count="${e.medianEarnings / e.medianOther}" data-from="1" data-decimals="1" data-suffix="x">${Math.round(e.medianEarnings / e.medianOther)}x</div>
       <p>the typical move on an earnings night: ${(e.medianEarnings * 100).toFixed(1)}%, against ${(e.medianOther * 100).toFixed(1)}% on other nights.</p>
-      <div class="cap">${e.reports} reports · ${e.stocks} stocks · 3 PM to 10 AM New York</div></li>`
+      <div class="cap">${e.reports} reports on ${e.stocks} stocks, 3 PM to 10 AM New York</div></li>`
     : `<li><div class="fig">${(m.share10 * 100).toFixed(1)}%</div><p>of nights moved 10% or more between 3 PM and 10 AM New York,
       the whole margin of a 10x position.</p><div class="cap">${nights} stock-nights</div></li>`;
   const second = minute
-    ? `<li><div class="fig c-fall">${pct(minute.jump, 1)}</div>
+    ? `<li><div class="fig c-fall" data-count="${minute.jump * 100}" data-decimals="1" data-suffix="%">${pct(minute.jump, 1)}</div>
       <p>in one minute on ${minute.symbol}, just after its ${shortDay(minute.date)} report.</p>
       <div class="cap">Phoenix 1-minute mark prices</div></li>`
     : "";
   const third = e
     ? `<li><div class="fig" data-count="${whole(e.fullMarginEarnings)}" data-suffix="%">${whole(e.fullMarginEarnings)}%</div>
       <p>of earnings nights moved past the whole margin at the stock's top Phoenix leverage. On other nights: ${whole(e.fullMarginOther)}%.</p>
-      <div class="cap">Falls hit longs ${whole(e.longWipedEarnings)}%, rises hit shorts ${whole(e.shortWipedEarnings)}% · at top leverage</div></li>`
+      <div class="cap">At top leverage, falls hit longs ${whole(e.longWipedEarnings)}% of the time and rises hit shorts ${whole(e.shortWipedEarnings)}%</div></li>`
     : "";
   return `
     ${first}

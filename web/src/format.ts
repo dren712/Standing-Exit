@@ -1,5 +1,11 @@
-export const usd = (n: number, digits = 2): string =>
-  `$${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+const money = new Map<number, Intl.NumberFormat>();
+const moneyFormat = (digits: number): Intl.NumberFormat => {
+  let f = money.get(digits);
+  if (!f) money.set(digits, (f = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits })));
+  return f;
+};
+
+export const usd = (n: number, digits = 2): string => (n < 0 ? "−" : "") + moneyFormat(digits).format(Math.abs(n));
 
 export const signedUsd = (n: number): string => `${n < 0 ? "−" : "+"}${usd(Math.abs(n))}`;
 
