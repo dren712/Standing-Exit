@@ -1,12 +1,12 @@
 /**
- * 4-tab [data-view] workspace navigation controller.
+ * 5-tab [data-view] workspace navigation controller.
  * Keeps every existing DOM ID mounted while switching views cleanly and
  * notifying canvas/SVG charts (Lightweight Charts) on resize.
  */
 
-export type ViewId = "overview" | "protect" | "proof" | "replay";
+export type ViewId = "overview" | "protect" | "proof" | "integrate" | "replay";
 
-const VALID_VIEWS: readonly ViewId[] = ["overview", "protect", "proof", "replay"];
+const VALID_VIEWS: readonly ViewId[] = ["overview", "protect", "proof", "integrate", "replay"];
 
 const HASH_ALIASES: Record<string, ViewId> = {
   overview: "overview",
@@ -14,6 +14,8 @@ const HASH_ALIASES: Record<string, ViewId> = {
   stockcard: "protect",
   proof: "proof",
   forkcard: "proof",
+  integrate: "integrate",
+  sdk: "integrate",
   replay: "replay",
 };
 

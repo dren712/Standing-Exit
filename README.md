@@ -4,14 +4,18 @@
 signs once; the position closes at 3 PM New York before earnings or the weekend, or when a World
 prediction market settles on the result they chose. Nobody, including our keeper, can close it early.
 
-**Live app:** [standing-exit.vercel.app](https://standing-exit.vercel.app) (may lag this repository; run it
-locally for the current build)
+The idea underneath: **you delegate one narrow action, closing, without handing over your account.**
+
+**Live app:** [standing-exit.vercel.app](https://standing-exit.vercel.app) (redeploys on every push to `main`)
 
 > **Simulation only.** Prices, earnings dates and leverage limits are live Phoenix data (when Phoenix's API
 > is rate-limited the app uses a dated saved copy and says so). Trades run on a local copy of Solana
 > mainnet with play funds. The program is not deployed to mainnet and no real trade has been made.
 
-![Standing Exit: out before the bell, while you sleep](docs/screenshots/overview.jpg)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.jpg">
+  <img alt="Standing Exit: out before the bell, while you sleep" src="docs/screenshots/overview.jpg">
+</picture>
 
 ## Judges: start here
 
@@ -21,7 +25,8 @@ locally for the current build)
 | An Earnings, Weekend or News exit for any of 52 Phoenix stock perps | Protect tab | 1 min |
 | The close on Phoenix's real program: early call refused, then closed to 0 | Mainnet copy tab, "Play recorded run" | 10 s |
 | A News exit closed by a real World market result | Mainnet copy tab, News exit card | 10 s |
-| Add "Close before earnings" to your own app | [For apps](#for-apps-integrate-in-one-transaction) | 2 min |
+| Add "Close before earnings" to your own app | Integrate tab, or [For apps](#for-apps-integrate-in-one-transaction) | 2 min |
+| How it is built and what it trusts | [docs/architecture.md](docs/architecture.md) | 5 min |
 | Everything again on your machine | [Quick start](#quick-start) | 5 min |
 
 ## The problem: asleep at the bell
@@ -50,8 +55,10 @@ The cost: when a report goes well, the trader misses the gain too. This is prote
    position. It cannot open, add or move collateral.
 3. **The program checks the time, not a server.** Before the close time (or before World settles on the
    chosen result) every close is refused on-chain, whoever sends it.
-4. **Anyone can send the close once it is due.** Our keeper (`scripts/keeper.py`) does; if it is down, any
-   wallet can send the same instruction. The sender only pays the fee.
+4. **Our keeper sends the close once it is due.** `scripts/keeper.py` reads every plan from the chain,
+   retries failed or partly filled closes with growing pauses (up to 12 sends), and reports on `/keeper`.
+   The instruction is permissionless, so if the keeper is down any wallet can send the same close; the
+   sender only pays the fee, and an early or repeated call is refused.
 5. **Owner can end it any time.** `END` gives the position authority back and returns the plan's rent.
 
 | | Server-timed exit | Standing Exit |
@@ -116,34 +123,86 @@ cd web && pnpm install && pnpm dev
 ```
 
 Without a local bridge the Mainnet copy tab replays the recorded runs (`web/public/fork-run.json`,
-`web/public/news-run.json`) and says so. A live run needs a Surfpool mainnet copy with a Helius (or other
-mainnet) datasource, the plan program deployed on it, and the bridge `scripts/fork_demo.py` on
-`127.0.0.1:8787` (`FORK_RPC`, `PLAN_PROGRAM`, `MAINNET_RPC`, `FORKLAB_DIR`). The bridge also expects local
-helper files in `FORKLAB_DIR` (play wallets, `exchange.json`, `patch_caps.py`) that are not in this repo yet.
+`web/public/news-run.json`) and says so. For a live run, bring up the mainnet copy (needs `surfpool`):
+
+```sh
+MAINNET_RPC="https://mainnet.helius-rpc.com/?api-key=<your key>" make fork-up
+```
+
+`scripts/fork_up.sh` starts Surfpool on `127.0.0.1:8997` reading from `MAINNET_RPC` (the public RPC works
+but rate-limits), fetches Phoenix's exchange description, makes throwaway keypairs in `~/forklab` (outside
+the repo), deploys the program under a fresh id, then starts `scripts/refresh.py` and the bridge
+`scripts/fork_demo.py` on `127.0.0.1:8787`. The dev server (`pnpm dev`) proxies `/fork-api` to it, so the
+Mainnet copy tab runs live. No key or wallet is stored
+in the repository.
 
 ## Architecture
 
+```mermaid
+flowchart LR
+  subgraph off["Off-chain"]
+    APP["Web app or any perps app<br/>TypeScript SDK"]
+    W["Trader wallet<br/>Solflare"]
+    K["Keeper<br/>scripts/keeper.py"]
+  end
+  subgraph sol["Solana"]
+    SE["Standing Exit program<br/>OPEN · ACT · NEWS · END · TIDY"]
+    PDA[("Plan PDA<br/>seeds: plan + trader account")]
+    PX["Phoenix program<br/>trader account · order book"]
+    WD[("World market account<br/>settled YES / NO")]
+  end
+  APP -->|"1. builds one transaction"| W
+  W -->|"2. lock swap + OPEN + delegate"| SE
+  SE -->|"creates"| PDA
+  W -.->|"position authority = plan PDA"| PX
+  K -->|"3. reads plans"| PDA
+  K -->|"4. ACT when due, NEWS on result"| SE
+  SE -->|"reads result"| WD
+  SE ==>|"5. ReduceOnly close, signed by plan PDA"| PX
 ```
- wallet ──1 tx──► Phoenix: lock swap ─► Standing Exit: OPEN plan PDA ─► Phoenix: delegate to plan
-                                                        │
- keeper / any wallet ── NEWS (reads World account) ─────┤
-                     └─ ACT ──► program checks clock / World result ──► Phoenix CPI: ReduceOnly close
- web app (Vite + TS) ─► Phoenix API, World accounts, rules.wasm, SDK in web/src/sdk/
-```
+
+1. The app (ours, or Phoenix's, or a wallet's) builds the plan with the SDK. Nothing is sent yet.
+2. The trader signs one transaction: Phoenix's authority swap is locked, the plan account opens, and
+   Phoenix's position authority moves to the plan. Funds and the position stay in the Phoenix account.
+3. The keeper reads every plan from the chain every 3 s. There is no database.
+4. When the close time passes, or the chosen World market settles, the keeper sends the close. The
+   program checks the chain clock and the World account itself, so an early or wrong call is refused.
+5. The program signs one Phoenix `ReduceOnly` market order for what is left of the position, at most 0.5%
+   from the mark. It can shrink or close the position, never open, grow or flip it, or move funds.
 
 - `program/`: the Solana program (pinocchio). Instructions `OPEN`, `RECORD`, `ACT`, `END`, `TIDY`, `NEWS`;
   one 232-byte plan per Phoenix trader account, seeds `["plan", trader_account]`.
 - `rules/`, `rules-wasm/`: the rule checks, shared by the program and the browser.
-- `scripts/keeper.py`: reads every plan from the chain and sends due closes and News exits; no database.
+- `scripts/keeper.py`: reads every plan from the chain and sends due closes and News exits, with retries;
+  no database.
 - `web/`: the app; `web/src/sdk/` the TypeScript client; `web/api/world-markets.ts` lists open World
   Up/Down markets for the News picker (read-only).
-- `forklab/`, `scripts/fork_demo.py`: driver and local bridge for the mainnet-copy run.
+- `forklab/`, `scripts/fork_up.sh`, `scripts/fork_demo.py`, `scripts/refresh.py`: the mainnet copy, its
+  driver and the local bridge.
+- `program/tests/attacker/`: a test-only fake "Phoenix" used to prove the program refuses it.
 
 Full design and account layouts: [docs/architecture.md](docs/architecture.md).
 
+## Addresses
+
+| What | Address | Network |
+|---|---|---|
+| Standing Exit program | Not deployed. Recorded run: `ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk`; tests and keeper default: `2EDYFWLbhBtqVmE3F9qaMUh44fw1La9HeCCkbftRZ5vQ`; `make fork-up` deploys under a fresh id | Local mainnet copy only |
+| Plan account | PDA of `["plan", phoenix_trader_account]` under the program, 232 bytes | Local mainnet copy only |
+| Phoenix stock-perp program | [`EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`](https://solscan.io/account/EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih) | Mainnet (copied into the fork) |
+| Phoenix global config | [`2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ`](https://solscan.io/account/2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ) | Mainnet |
+| Phoenix trader account | PDA of `["trader", wallet, 0, 0]` under Phoenix (subaccount 0, cross margin) | Mainnet layout |
+| World program | [`prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM`](https://solscan.io/account/prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM) | Mainnet |
+| World market authority (checked by the program) | [`DDucv2DeUsTsg1rfAcWAnUSUVpqfdHEzxX66ARB2JYVg`](https://solscan.io/account/DDucv2DeUsTsg1rfAcWAnUSUVpqfdHEzxX66ARB2JYVg) | Mainnet |
+| World market in the News exit run (SOL Up/Down) | [`5h5AskJR3qb2Cbza8SQ3xpaP1jnjKn8sZJNdkrqQCPfx`](https://solscan.io/account/5h5AskJR3qb2Cbza8SQ3xpaP1jnjKn8sZJNdkrqQCPfx), settled by [this World transaction](https://solscan.io/tx/25ZK1Fje6kdvvjnvnqbVx5BrPnVU8LTdLbqAem4kmxBnEocchbkoAEezpJ2fKo3EWyEhuqEn13TzEuZ93aJ9mG8W) | Mainnet |
+
+Transactions in the recorded runs (`web/public/fork-run.json`, `news-run.json`) were sent on the local copy,
+so they are not on any explorer; the app shows their full program logs instead.
+
 ## For apps: integrate in one transaction
 
-`web/src/sdk/standingExit.ts` is a dependency-free TypeScript client. Its tests pin every byte and account
+`web/src/sdk/standingExit.ts` is a TypeScript client with no npm dependencies (it shares the close-time
+rules in `web/src/stocks.ts`). Its tests pin every byte and account
 to the program's layout and to the recorded run (`web/src/sdk/standingExit.test.ts`). With `@solana/kit`
 use `toKitInstruction(ix)`; with `@solana/web3.js`:
 
@@ -177,14 +236,15 @@ plan's status, or `null` once it has ended.
 
 What an integrator needs to know:
 
-- **Program ID.** Not on mainnet. The SDK default `ARw9MSG1rv1qdt6BZbCWnEpNTNRoneuJzn1kuikqiamk` is the
-  address used on the local mainnet copy in the recorded run; `program/src/lib.rs` declares
-  `2EDYFWLbhBtqVmE3F9qaMUh44fw1La9HeCCkbftRZ5vQ` (LiteSVM tests). Pass `programId` explicitly.
+- **Program ID.** Not on mainnet; pass `programId` explicitly (see [Addresses](#addresses)).
 - **Accounts.** Phoenix trader account `["trader", wallet, 0, 0]` (subaccount 0, cross margin), plus the
   market's orderbook, spline, perp asset map, trader index and trader buffer. `phoenixMarket()` reads
   them from Phoenix's live snapshot (the app's saved `markets.json` does not carry them).
 - **The user must hold the position first.** `OPEN` refuses with no position, a passed close time, a
   settled World market, or if the swap lock is off.
+- **Close time.** `earningsExit` and `weekendExit` close at 3:00 PM New York by default. Pass minutes after
+  midnight New York to pick another time, e.g. `earningsExit(report, 14 * 60 + 30)` for 2:30 PM. The app
+  keeps it between 9:30 AM and 3:55 PM; the program accepts any future time and refuses a close before it.
 - **A keeper is optional.** The program refuses early calls, so a sender only risks the fee.
 
 **Path to Phoenix.** Phoenix could adopt this natively as a "close at" time or World-market flag on a
@@ -204,8 +264,18 @@ Phoenix, World and Solflare have not agreed to anything.
 - Stock-perp open interest on Phoenix is small (about $6.7M); this is a tool for that market, not a claim
   of a large one.
 - The NYSE holiday table covers 2026 and 2027 and needs a yearly update.
+- A News plan with no close time depends on World keeping its settled market account; if World closes it
+  first, the owner has to `END` the plan. A News plan with a close time still closes then.
+- `END` alone does not hand Phoenix's position authority back; the SDK's `endPlan` sends both, and a
+  client that sends only `END` leaves the wallet to delegate back itself.
+- The keeper's retry state is in memory and restarts from the chain after a restart.
+- Not audited. The Phoenix CPI accounts beyond the program, trader account and market are checked by
+  Phoenix itself, and World's account layout is read at fixed offsets.
 
 ## What the tests show
+
+`make verify` runs 7 rule tests, 9 program tests against Phoenix's mainnet bytecode, 16 keeper tests and
+40 app tests, then writes the 9 on-chain scenarios to `web/public/proof.json` for the app's proof panel.
 
 - A stranger's wallet, with no rights of its own, closes the position once a rule is met.
 - A scheduled close exits at its time without a price reading, and is refused before it.
@@ -213,9 +283,14 @@ Phoenix, World and Solflare have not agreed to anything.
   position is rejected by Phoenix.
 - Refused: a stranger opening or ending a plan, closing early, a stale price, the wrong market, a duplicate
   reading, acting after the plan ended, opening while the close right could be moved elsewhere.
+- A fake program passed in place of Phoenix is refused. Before this check, it could reuse the plan's
+  signature to turn a 100-lot long into a 100-lot short; the test runs that exact attack.
+- A plan on a World market that has already settled is refused when it is opened.
 - A News exit closes once its World market settles on the chosen result; before that, on the other result,
   or on a split result it is refused, and an account not owned by World's program is refused.
 - The backup stop survives the handover and is cancelled by the plan after the close; its rent returns.
+- Keeper: retries after RPC or Phoenix errors, re-sends partial fills, closes News plans at their close
+  time, and treats an already-closed position as done.
 - App: close-time logic (DST, holidays, early closes, after-close / pre-open / unknown report times),
   Phoenix fallback, World account checks, Solflare message signing, and the SDK's bytes and accounts.
 
@@ -228,8 +303,18 @@ Phoenix, World and Solflare have not agreed to anything.
 
 ## Built with
 
-Phoenix's `rise-public` SDK and test fixtures (Ellipsis Labs), pinocchio, LiteSVM, Surfpool, Helius RPC,
-Solflare, lightweight-charts. Everything in this repository was written during the hackathon.
+Phoenix's `rise-public` SDK and test fixtures (Ellipsis Labs), World's on-chain markets, pinocchio,
+LiteSVM, Surfpool, Helius RPC, Solflare, lightweight-charts. Everything in this repository was written during the hackathon.
+
+## Hackathon submission
+
+- **Track:** Solana Perps & Prediction Markets, main track. Wedge: execution for Phoenix stock perps.
+- **Built during the hackathon:** all code in this repository. Third-party code is used as libraries only
+  and listed under Built with. Tests load Phoenix's mainnet program from its public `rise-public` SDK,
+  checked out beside this repo.
+- **Live demo:** [standing-exit.vercel.app](https://standing-exit.vercel.app). Simulation only, as above.
+- **Why Solana:** the close is a Solana program calling Phoenix in the same transaction, timed by the
+  chain clock and reading World's result from its account. No server is trusted with the timing.
 
 ## License
 

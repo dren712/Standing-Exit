@@ -99,4 +99,11 @@ describe("next report", () => {
     expect(nextEarnings(stock, now)).toEqual({ date: "2026-12-14", time: "amc" });
     expect(nextEarnings(stock, etToUnix("2026-12-14", 15))).toEqual({ date: "2027-02-24", time: "amc" });
   });
+
+  it("uses a chosen close time, capped at noon on early-close days", () => {
+    expect(closeBeforeEarnings({ date: "2026-12-09", time: "amc" }, 14 * 60 + 15)).toBe(etToUnix("2026-12-09", 14, 15));
+    expect(closeBeforeEarnings({ date: "2026-12-28", time: "bmo" }, 10 * 60)).toBe(etToUnix("2026-12-24", 10));
+    expect(closeBeforeEarnings({ date: "2026-12-28", time: "bmo" }, 15 * 60 + 45)).toBe(etToUnix("2026-12-24", 12));
+    expect(closeBeforeWeekend(etToUnix("2026-12-03", 12), 9 * 60 + 30)).toBe(etToUnix("2026-12-04", 9, 30));
+  });
 });

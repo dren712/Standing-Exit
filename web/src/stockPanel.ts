@@ -1,6 +1,6 @@
 import { setRow } from "./loader";
-import { calendarHtml, closeLine, countdown, type EarningsMinute, type EarningsNights, type Event, heroStatsHtml, logoHtml, nightsHtml, soonHtml, stockHeadHtml, stopCaseHtml } from "./stockView";
-import { etToUnix, fetchGaps, fetchStocks, marketStats, stocksSource, type Gaps, type Stock } from "./stocks";
+import { calendarHtml, clockLabel, closeLine, countdown, type EarningsMinute, type EarningsNights, type Event, heroStatsHtml, logoHtml, nightsHtml, soonHtml, stockHeadHtml, stopCaseHtml } from "./stockView";
+import { clampCloseMin, DEFAULT_CLOSE_MIN, etToUnix, fetchGaps, fetchStocks, marketStats, stocksSource, type Gaps, type Stock } from "./stocks";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -140,7 +140,7 @@ async function start(defaultSymbol: string): Promise<void> {
   const select = $<HTMLSelectElement>("stock");
   select.innerHTML = stocks.map((s) => `<option value="${s.symbol}">${s.symbol} · ${s.name}</option>`).join("");
   select.value = stocks.some((s) => s.symbol === defaultSymbol) ? defaultSymbol : stocks[0].symbol;
-  const view: View = { event: "earnings", leverage: 10, symbol: "" };
+  const view: View = { event: "earnings", closeMin: DEFAULT_CLOSE_MIN, leverage: 10, symbol: "" };
   const render = () => renderProtect(data, select, view);
   wireProtect(select, view, render, data);
   render();
@@ -153,6 +153,7 @@ async function start(defaultSymbol: string): Promise<void> {
 
 interface View {
   event: Event;
+  closeMin: number;
   leverage: number;
   symbol: string;
 }
@@ -186,7 +187,8 @@ let lastKey = "";
 function renderProtect(data: Data, select: HTMLSelectElement, view: View): void {
   const stock = data.stocks.find((s) => s.symbol === select.value) ?? data.stocks[0];
   const now = Date.now() / 1000;
-  const line = closeLine(stock, view.event, now);
+  const line = closeLine(stock, view.event, now, view.closeMin);
+  $("guardTime").textContent = clockLabel(view.closeMin);
   $("closeLine").textContent = line.text;
   $("closeIn").textContent = countdown(line.at, now);
   $("closeNy").textContent = line.ny ?? "—";
@@ -213,12 +215,31 @@ function renderProtect(data: Data, select: HTMLSelectElement, view: View): void 
   cal.scrollLeft = left;
 }
 
+/** Close-time presets plus a free time field, kept in the cash session. */
+function wireCloseTime(view: View, render: () => void): void {
+  const input = $<HTMLInputElement>("closeAt");
+  const presets = $("closePreset").querySelectorAll<HTMLButtonElement>("button");
+  const set = (m: number) => {
+    view.closeMin = clampCloseMin(m);
+    const hh = String(Math.floor(view.closeMin / 60)).padStart(2, "0");
+    input.value = `${hh}:${String(view.closeMin % 60).padStart(2, "0")}`;
+    for (const p of presets) p.classList.toggle("on", Number(p.dataset.min) === view.closeMin);
+    render();
+  };
+  for (const p of presets) p.onclick = () => set(Number(p.dataset.min));
+  input.onchange = () => {
+    const [h, m] = input.value.split(":").map(Number);
+    set(Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : DEFAULT_CLOSE_MIN);
+  };
+}
+
 function wireProtect(select: HTMLSelectElement, view: View, render: () => void, data: Data): void {
   const setEvent = (next: Event) => {
     view.event = next;
     for (const o of $("event").querySelectorAll<HTMLButtonElement>("button")) o.classList.toggle("on", o.dataset.event === next);
   };
   select.onchange = render;
+  wireCloseTime(view, render);
   $("leverage").onclick = (ev) => {
     const lev = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-lev]")?.dataset.lev;
     if (!lev) return;

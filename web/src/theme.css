@@ -74,7 +74,7 @@ html[data-theme=light] .se .art-fig img.d{opacity:1;visibility:visible}
 .se .runbar{flex-wrap:wrap}
 .se .keeperline{flex-basis:100%;order:3;margin:0;color:var(--rise)}
 .se .mbar a[hidden],.se .nav-tab[hidden]{display:none}
-.se .mbar{grid-template-columns:repeat(3,1fr)}
+.se .mbar{grid-template-columns:repeat(4,1fr)}
 /* World's mark is a colour globe; flattening it to one tone turns it into a blur, so it only desaturates at rest. */
 .se img.w-wld{filter:saturate(.35)!important}
 .se .built .bcell:hover img.w-wld,.se .ftr .logos a:hover img.w-wld,.se .marks a:hover img.w-wld{filter:none!important}

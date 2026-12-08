@@ -2,6 +2,7 @@ import { clock, duration, pct } from "./format";
 import {
   closeBeforeEarnings,
   closeBeforeWeekend,
+  DEFAULT_CLOSE_MIN,
   type Gaps,
   type MarketStats,
   type Night,
@@ -38,10 +39,13 @@ export interface CloseInfo {
   local?: string;
 }
 
+/** "3:00 PM" for minutes after midnight. */
+export const clockLabel = (m: number): string => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${m >= 720 ? "PM" : "AM"}`;
+
 /** When the plan would close, in both New York time and the user's local time. */
-export function closeLine(stock: Stock, event: Event, now: number): CloseInfo {
+export function closeLine(stock: Stock, event: Event, now: number, atMin = DEFAULT_CLOSE_MIN): CloseInfo {
   if (event === "weekend") {
-    const at = closeBeforeWeekend(now);
+    const at = closeBeforeWeekend(now, atMin);
     return {
       at,
       ny: `${nyTime(at)} ET`,
@@ -49,11 +53,12 @@ export function closeLine(stock: Stock, event: Event, now: number): CloseInfo {
       text: `Closes before the cash market shuts for the weekend.`,
     };
   }
-  const e = nextEarnings(stock, now);
+  const e = nextEarnings(stock, now, atMin);
   if (!e) return { text: `Phoenix lists no upcoming earnings date for ${stock.symbol}.` };
-  const at = closeBeforeEarnings(e);
+  const at = closeBeforeEarnings(e, atMin);
   const when = e.time === "bmo" ? "before the open" : e.time === "amc" ? "after the close" : "time not announced";
-  const why = e.time === "amc" ? "one hour before the closing bell on report day" : e.time === "bmo" ? "one hour before the closing bell the day before" : "the day before, in case it reports before the open";
+  const t = clockLabel(atMin);
+  const why = e.time === "amc" ? `at ${t} New York on report day, before the 4 PM bell` : e.time === "bmo" ? `at ${t} New York the trading day before` : `at ${t} New York the day before, in case it reports before the open`;
   return {
     at,
     ny: `${nyTime(at)} ET`,

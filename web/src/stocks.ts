@@ -76,7 +76,7 @@ export async function fetchGaps(): Promise<Gaps> {
 }
 
 /** Unix seconds for a New York wall-clock time on `date` (YYYY-MM-DD). */
-export function etToUnix(date: string, hour: number): number {
+export function etToUnix(date: string, hour: number, minute = 0): number {
   const guess = Date.parse(`${date}T${String(hour).padStart(2, "0")}:00:00Z`) / 1000;
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: ET,
@@ -88,7 +88,7 @@ export function etToUnix(date: string, hour: number): number {
   }).formatToParts(new Date(guess * 1000));
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
   const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour")) / 1000;
-  return guess + (guess - shown);
+  return guess + (guess - shown) + minute * 60;
 }
 
 function weekday(date: string): number {
@@ -109,8 +109,15 @@ const EARLY_CLOSE = new Set(["2026-11-27", "2026-12-24", "2027-11-26"]);
 
 export const isTradingDay = (date: string): boolean => weekday(date) !== 0 && weekday(date) !== 6 && !HOLIDAYS.has(date);
 
-/** The plan's close hour on a day: 3 PM ET, or noon on a day the cash market shuts at 1 PM. */
-export const closeHourOn = (date: string): number => (EARLY_CLOSE.has(date) ? 12 : CLOSE_HOUR_ET);
+/** Default close, 3:00 PM ET, as minutes after midnight New York. */
+export const DEFAULT_CLOSE_MIN = CLOSE_HOUR_ET * 60;
+/** A chosen close time must fall in the cash session: 9:30 AM to 3:55 PM ET. */
+export const CLOSE_MIN_RANGE = [9 * 60 + 30, 15 * 60 + 55] as const;
+export const clampCloseMin = (m: number): number => Math.min(CLOSE_MIN_RANGE[1], Math.max(CLOSE_MIN_RANGE[0], Math.round(m)));
+
+/** The plan's close time on a day, in minutes: the chosen time, capped at noon on a day the cash market shuts at 1 PM. */
+export const closeMinOn = (date: string, atMin = DEFAULT_CLOSE_MIN): number => (EARLY_CLOSE.has(date) ? Math.min(atMin, 12 * 60) : atMin);
+const etMinToUnix = (date: string, m: number): number => etToUnix(date, Math.floor(m / 60), m % 60);
 
 /** The last trading day strictly before `date` (skips weekends and US market holidays). */
 export function previousWeekday(date: string): string {
@@ -125,27 +132,27 @@ const onOrBefore = (date: string): string => (isTradingDay(date) ? date : previo
  * When a "close before the report" plan closes: 15:00 ET on the last cash session before it.
  * A report with no known time is treated as before the open, so the close can never land after it.
  */
-export function closeBeforeEarnings(e: Earnings): number {
+export function closeBeforeEarnings(e: Earnings, atMin = DEFAULT_CLOSE_MIN): number {
   const day = e.time === "amc" ? onOrBefore(e.date) : previousWeekday(e.date);
-  return etToUnix(day, closeHourOn(day));
+  return etMinToUnix(day, closeMinOn(day, atMin));
 }
 
 /** When a "close before the weekend" plan closes: 15:00 ET on the last trading day of this week (Friday unless it is a holiday). */
-export function closeBeforeWeekend(nowSecs: number): number {
+export function closeBeforeWeekend(nowSecs: number, atMin = DEFAULT_CLOSE_MIN): number {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: ET }).format(new Date(nowSecs * 1000));
   let d = today;
   while (weekday(d) !== 5) d = addDays(d, 1);
   const lastDay = (fri: string) => onOrBefore(fri);
   const first = lastDay(d);
-  const at = etToUnix(first, closeHourOn(first));
+  const at = etMinToUnix(first, closeMinOn(first, atMin));
   if (at > nowSecs) return at;
   const next = lastDay(addDays(d, 7));
-  return etToUnix(next, closeHourOn(next));
+  return etMinToUnix(next, closeMinOn(next, atMin));
 }
 
-/** The next earnings report still ahead of a 15:00 ET close, if Phoenix lists one (in any order). */
-export function nextEarnings(stock: Stock, nowSecs: number): Earnings | undefined {
-  return [...stock.earnings].sort((a, b) => a.date.localeCompare(b.date)).find((e) => closeBeforeEarnings(e) > nowSecs);
+/** The next earnings report still ahead of its close (3:00 PM ET unless another time is chosen), if Phoenix lists one (in any order). */
+export function nextEarnings(stock: Stock, nowSecs: number, atMin = DEFAULT_CLOSE_MIN): Earnings | undefined {
+  return [...stock.earnings].sort((a, b) => a.date.localeCompare(b.date)).find((e) => closeBeforeEarnings(e, atMin) > nowSecs);
 }
 
 export interface NightStats {

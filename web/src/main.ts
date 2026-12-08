@@ -21,6 +21,7 @@ import type { PlanSpec } from "./sim";
 import { mountSample, mountSolflarePanel } from "./solflarePanel";
 import { mountStockPanel } from "./stockPanel";
 import { mountTheme } from "./theme";
+import { mountIntegrate } from "./integrate";
 import { mountArtFlow } from "./artFlow";
 import { loadPlans, savePlans } from "./store";
 import { feeLine, happenLines, outcomeLine, plansHtml, replayTable } from "./views";
@@ -330,6 +331,7 @@ async function main(): Promise<void> {
   wireWalletChip(go);
   document.addEventListener("stocksready", (e) => wireMarkets((e as CustomEvent<Stock[]>).detail), { once: true });
   mountTheme();
+  mountIntegrate();
   mountArtFlow();
   void mountStockPanel(DEFAULT_SYMBOL);
   mountSolflarePanel(

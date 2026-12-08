@@ -1,6 +1,7 @@
 /**
  * Standing Exit client: builds the instructions a front end needs to offer
- * "Close before earnings" on a Phoenix position. No dependencies; addresses are
+ * "Close before earnings" on a Phoenix position. No npm dependencies (close times
+ * come from ../stocks); addresses are
  * base58 strings and each instruction is a plain object any Solana library can wrap
  * (see toKitInstruction, or map to web3.js TransactionInstruction in three lines).
  *
@@ -146,14 +147,14 @@ export function phoenixMarket(snapshot: Snapshot, symbol: string): PhoenixMarket
 export type Exit = { kind: "time"; closeAt: number } | { kind: "news"; market: Address; closeOn: "yes" | "no" };
 
 /** 3 PM New York on the report day (the weekday before for a pre-open report). */
-export const earningsExit = (report: Earnings): Exit => ({ kind: "time", closeAt: closeBeforeEarnings(report) });
+export const earningsExit = (report: Earnings, atMin?: number): Exit => ({ kind: "time", closeAt: closeBeforeEarnings(report, atMin) });
 /** Friday 3 PM New York, before Phoenix's 8 PM switch to internal pricing. */
-export const weekendExit = (nowSecs = Date.now() / 1000): Exit => ({ kind: "time", closeAt: closeBeforeWeekend(nowSecs) });
+export const weekendExit = (nowSecs = Date.now() / 1000, atMin?: number): Exit => ({ kind: "time", closeAt: closeBeforeWeekend(nowSecs, atMin) });
 /** The next report on this market whose 3 PM close is still ahead, from the same Phoenix snapshot. */
-export function nextReport(snapshot: Snapshot, symbol: string, nowSecs = Date.now() / 1000): Earnings | undefined {
+export function nextReport(snapshot: Snapshot, symbol: string, nowSecs = Date.now() / 1000, atMin?: number): Earnings | undefined {
   const m = snapshot.markets.find((x) => x.symbol === symbol);
   if (!m) throw new Error(`no Phoenix market ${symbol}`);
-  return nextEarnings({ symbol, name: m.metadata?.name ?? symbol, earnings: m.metadata?.earningsDatesV2 ?? [], maxLeverage: 0 }, nowSecs);
+  return nextEarnings({ symbol, name: m.metadata?.name ?? symbol, earnings: m.metadata?.earningsDatesV2 ?? [], maxLeverage: 0 }, nowSecs, atMin);
 }
 /** Close when this World binary market settles to the chosen result. */
 export const newsExit = (market: Address, closeOn: "yes" | "no"): Exit => ({ kind: "news", market, closeOn });
