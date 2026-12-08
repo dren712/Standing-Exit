@@ -9,6 +9,7 @@ import {
   nextEarnings,
   nightStats,
   type Stock,
+  isTradingDay,
 } from "./stocks";
 
 export type Event = "earnings" | "weekend";
@@ -58,12 +59,19 @@ export function closeLine(stock: Stock, event: Event, now: number, atMin = DEFAU
   const at = closeBeforeEarnings(e, atMin);
   const when = e.time === "bmo" ? "before the open" : e.time === "amc" ? "after the close" : "time not announced";
   const t = clockLabel(atMin);
-  const why = e.time === "amc" ? `at ${t} New York on report day, before the 4 PM bell` : e.time === "bmo" ? `at ${t} New York the trading day before` : `at ${t} New York the day before, in case it reports before the open`;
+  const why = e.time === "amc" ? `at ${t} New York on report day, before the 4 PM bell` : e.time === "bmo" ? `at ${t} New York on the last trading day before the report` : `at ${t} New York on the last trading day before the report, in case it reports before the open`;
+  const before = new Date(`${e.date}T12:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - 1);
+  const beforeIso = before.toISOString().slice(0, 10);
+  const weekdayHoliday = e.time !== "amc" && before.getUTCDay() !== 0 && before.getUTCDay() !== 6 && !isTradingDay(beforeIso);
+  const holiday = weekdayHoliday
+    ? ` ${before.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })}, ${shortDay(beforeIso)}, is a US market holiday.`
+    : "";
   return {
     at,
     ny: `${nyTime(at)} ET`,
     local: localTime(at),
-    text: `${stock.name} reports ${e.date} (${when}). The close runs ${why}.`,
+    text: `${stock.name} reports ${shortDay(e.date)} (${when}). The close runs ${why}.${holiday}`,
   };
 }
 
